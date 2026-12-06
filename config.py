@@ -32,6 +32,7 @@ class Settings:
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     gemini_timeout: float = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "40"))
     gemini_max_tokens: int = int(os.getenv("GEMINI_MAX_TOKENS", "2048"))
+    generation_concurrency: int = int(os.getenv("GENERATION_CONCURRENCY", "0"))
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
     ollama_timeout: float = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "25"))
@@ -51,6 +52,8 @@ class Settings:
             raise ValueError("ANSWER_MODE harus auto, extractive, ollama, atau gemini.")
         if self.llm_provider not in {"ollama", "gemini"}:
             raise ValueError("LLM_PROVIDER harus ollama atau gemini.")
+        if not 0 <= self.generation_concurrency <= 16:
+            raise ValueError("GENERATION_CONCURRENCY harus 0 (otomatis) atau 1–16.")
         if self.gemini_timeout <= 0 or not 256 <= self.gemini_max_tokens <= 8192:
             raise ValueError("Timeout atau batas token Gemini tidak valid.")
         if min(self.max_upload_mb, self.max_pdf_pages, self.ollama_timeout) <= 0:
@@ -69,6 +72,10 @@ class Settings:
     @property
     def generation_timeout(self) -> float:
         return self.gemini_timeout if self.provider == "gemini" else self.ollama_timeout
+
+    @property
+    def generation_slots(self) -> int:
+        return self.generation_concurrency or (4 if self.provider == "gemini" else 1)
 
     @property
     def db_path(self) -> Path:

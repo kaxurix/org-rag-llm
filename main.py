@@ -16,7 +16,7 @@ from config import ROOT, Settings
 from database import Repository
 from ingestion import InvalidPDF, import_datasets, ingest_pdf
 from models import PertanyaanRequest
-from retrieval import SemanticEncoder, references, retrieve
+from retrieval import SemanticEncoder, references, resolve_followup, retrieve
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.import_results = await run_in_threadpool(import_datasets, repository, settings, semantic)
         async with httpx.AsyncClient(trust_env=False, limits=httpx.Limits(max_connections=10)) as client:
             app.state.http_client = client
-            app.state.generation_slots = asyncio.Semaphore(1)
+            app.state.generation_slots = asyncio.Semaphore(settings.generation_slots)
             app.state.model_warmup = "disabled"
 
             async def warmup():
@@ -187,35 +187,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/search", dependencies=protected)
     async def search(req: PertanyaanRequest):
-        chunks, metadata = await run_in_threadpool(retrieve, repository, settings, req, semantic)
+        retrieval_req = resolve_followup(req)
+        chunks, metadata = await run_in_threadpool(retrieve, repository, settings, retrieval_req, semantic)
+        metadata["resolved_query"] = retrieval_req.pertanyaan
         return {"status": "success", "data": {"referensi": references(chunks), "metadata": metadata}}
 
     @app.post("/ask", dependencies=protected)
     async def ask(req: PertanyaanRequest, request: Request):
         start = time.perf_counter()
-        # A short follow-up may reuse the last user's topic, never an assistant's claims.
-        retrieval_req = req
-        followup = any(word in req.pertanyaan.lower().split() for word in ("itu", "tersebut", "mereka", "bagaimana?"))
-        if followup and req.history:
-            prior = next((m.content for m in reversed(req.history) if m.role == "user"), "")
-            if prior:
-                retrieval_req = req.model_copy(update={"pertanyaan": req.pertanyaan + " " + prior[:600]})
+        retrieval_req = resolve_followup(req)
         chunks, retrieval_metadata = await run_in_threadpool(retrieve, repository, settings, retrieval_req, semantic)
         retrieval_ms = round((time.perf_counter() - start) * 1000)
         sources = references(chunks)
         try:
-            direct = explicit_role_answer(req, sources) if settings.answer_mode == "auto" else None
+            direct = explicit_role_answer(retrieval_req, sources) if settings.answer_mode == "auto" else None
             if direct:
                 answer, generation_metadata = direct
             elif not sources or settings.answer_mode == "extractive":
-                answer, generation_metadata = await answer_question(settings, request.app.state.http_client, req, sources)
+                answer, generation_metadata = await answer_question(settings, request.app.state.http_client, retrieval_req, sources)
             else:
                 try:
                     await asyncio.wait_for(request.app.state.generation_slots.acquire(), timeout=0.1)
                 except TimeoutError:
                     if settings.answer_mode in {"ollama", "gemini"}:
                         raise HTTPException(503, "AI sedang memproses pertanyaan lain. Coba kembali sebentar lagi.")
-                    answer = extractive_answer(sources, req)
+                    answer = extractive_answer(sources, retrieval_req)
                     warming = request.app.state.model_warmup == "loading"
                     generation_metadata = {"answer_mode": "extractive", "model_llm": None,
                         "warning": "AI sedang disiapkan; kutipan asli ditampilkan." if warming else
@@ -223,7 +219,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "fallback_reason": "llm_warming" if warming else "llm_busy"}
                 else:
                     try:
-                        answer, generation_metadata = await answer_question(settings, request.app.state.http_client, req, sources)
+                        answer, generation_metadata = await answer_question(settings, request.app.state.http_client, retrieval_req, sources)
                     finally:
                         request.app.state.generation_slots.release()
         except GenerationUnavailable as exc:
@@ -233,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "query_asli": req.pertanyaan, "jawaban_ai": answer, "referensi": sources,
             "metadata": {**retrieval_metadata, **generation_metadata, "warning": " ".join(warnings) or None,
                 "retrieval_ms": retrieval_ms,
+                "resolved_query": retrieval_req.pertanyaan,
                 "total_referensi_ditemukan": len(sources), "duration_ms": round((time.perf_counter() - start) * 1000)}}}
 
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")

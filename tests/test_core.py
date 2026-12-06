@@ -411,6 +411,7 @@ class RealDatasetTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         cls.settings = replace(Settings(), data_dir=Path(cls.temp.name), dataset_dir=ROOT,
+                               dataset_glob="NOTULA RABES STECH 2026 [1-4].pdf",
                                auto_import=False, semantic_search=False)
         cls.repository = Repository(cls.settings.db_path)
         cls.repository.initialize()

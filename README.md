@@ -4,7 +4,7 @@
 
 CampusOrg membantu pengguna mencari keputusan, penanggung jawab, kendala, dan perkembangan kegiatan S-TECH 2026 dari PDF notulen. Hasilnya disertai kutipan, tanggal rapat, nomor halaman, dan tautan PDF sumber. Model bahasa dapat menyusun jawaban berdasarkan bukti yang ditemukan melalui Gemini online atau Ollama lokal.
 
-Dokumentasi ini menjelaskan implementasi dan hasil verifikasi pada **19 Oktober 2026**. Isinya dapat digunakan sebagai dasar dokumentasi teknis dan bahan laporan tugas. Versi API yang dideklarasikan aplikasi adalah **2.0.0**.
+Dokumentasi ini memuat hasil awal **19 Oktober 2026** dan peningkatan retrieval serta konteks yang diverifikasi pada **30 November 2026**. Isinya dapat digunakan sebagai dasar dokumentasi teknis dan bahan laporan tugas. Versi API yang dideklarasikan aplikasi adalah **2.0.0**.
 
 | Aspek | Implementasi |
 | --- | --- |
@@ -17,8 +17,8 @@ Dokumentasi ini menjelaskan implementasi dan hasil verifikasi pada **19 Oktober 
 | Alternatif AI lokal | Ollama dengan `qwen2.5-coder:7b` |
 | Pencarian vektor | Opsional; tidak aktif pada konfigurasi utama |
 | Dataset evaluasi | 4 PDF, 57 halaman, 131 potongan teks |
-| Pengujian otomatis | 72 tes lulus |
-| Evaluasi retrieval | 20 dari 20 kasus yang ditetapkan lulus |
+| Pengujian otomatis | 91 tes lulus |
+| Evaluasi retrieval | 55 dari 55 kasus regresi lulus; 15 kasus negatif |
 
 ## Daftar isi
 
@@ -114,6 +114,8 @@ Hasil impor ulang empat PDF ke database sementara kosong pada 19 Oktober 2026:
 | `NOTULA RABES STECH 2026 4.pdf` | 4 | 7 Oktober 2026 | 19 | 36 |
 | **Total** | **4 rapat** | | **57** | **131** |
 
+Repositori juga menyertakan `NOTULA RABES STECH 2026 5.pdf` (rapat 28 Oktober 2026, 19 halaman). Impor default memproses kelima PDF, total 76 halaman. Evaluasi regresi tetap memakai empat PDF pertama melalui pola eksplisit `NOTULA RABES STECH 2026 [1-4].pdf` agar hasil 55 kasus dapat dibandingkan dengan korpus awal.
+
 Parser mengenali divisi **Acara, ATP, Humas, Keamanan, Konsumsi, PDD, Sekbend, dan Usdan**. Bagian tanpa heading yang dikenali memakai kategori awal, biasanya **Umum**. Ejaan `Sekben` dinormalisasi menjadi `Sekbend`.
 
 ### 4.2 Perbaikan dataset
@@ -205,7 +207,7 @@ UI hanya berkomunikasi dengan server aplikasi. Key penyedia AI tetap berada di s
 
 Saat startup, server menginisialisasi SQLite, mengimpor dataset jika diaktifkan, membuka HTTP client bersama, dan menyiapkan pembatas generasi. Ollama dapat memuat model di latar belakang. Gemini tidak memerlukan pemuatan model lokal.
 
-Ekstraksi, pencarian, dan operasi database tertentu berjalan melalui thread pool agar pekerjaan sinkron tidak menahan event loop. Generasi dibatasi satu semaphore per proses aplikasi. Jika slot sibuk, mode `auto` menampilkan kutipan; mode wajib AI mengembalikan HTTP 503. Pembatas ini tidak berlaku secara global lintas beberapa worker atau server.
+Ekstraksi, pencarian, dan operasi database tertentu berjalan melalui thread pool agar pekerjaan sinkron tidak menahan event loop. Generasi dibatasi semaphore per proses: otomatis empat slot untuk Gemini dan satu untuk Ollama. `GENERATION_CONCURRENCY` dapat mengubah jumlah slot (1–16); gunakan 1 untuk kuota cloud rendah. Jika slot sibuk, mode `auto` menampilkan kutipan; mode wajib AI mengembalikan HTTP 503. Pembatas ini tidak berlaku secara global lintas beberapa worker atau server dan bukan jaminan kapasitas layanan penyedia.
 
 ## 7. Pengolahan dokumen
 
@@ -270,7 +272,7 @@ Sinonim manual menghubungkan istilah berikut, antara lain:
 | Pembicara | `pembicara`, `narasumber`, `speaker` |
 | Anggaran | `anggaran`, `rab`, `biaya`, `budget`, `dana` |
 
-Tahap ini memakai aturan, bukan model AI khusus pemahaman intent.
+Tahap ini memakai aturan, bukan model AI khusus pemahaman intent. Normalisasi mencakup bahasa percakapan (`gimana`, `jelasin`, `bandingin`), frasa sopan, `penanggungjawab`, `ricebox`, serta akhiran `-nya` pada istilah domain. Typo satu edit, termasuk huruf tertukar bersebelahan, dapat diperluas ke istilah domain yang tidak ambigu. Nama orang dan organisasi tidak dikoreksi secara fuzzy. Koreksi terlihat pada metadata `query_corrections`.
 
 ### 8.3 Filter dan waktu
 
@@ -304,11 +306,13 @@ Mode BM25 menyumbangkan satu daftar peringkat. Mode hybrid menambahkan kontribus
 
 Referensi metode penggabungan peringkat adalah [Cormack, Clarke, dan Büttcher (2009)](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf). Pengali coverage dan aturan khusus S-TECH merupakan tambahan implementasi proyek, bukan klaim hasil dari penelitian RRF tersebut.
 
-Sistem mengurangi potongan identik atau sangat mirip dalam rapat/divisi yang sama serta membatasi dua hasil per halaman. `top_k` menentukan jumlah hasil, dengan bawaan 8 dan rentang 1–12. Untuk perbandingan, sumber dari rapat berbeda dipilih terlebih dahulu jika kandidat tersedia.
+Sistem mengurangi potongan identik atau sangat mirip dalam rapat/divisi yang sama serta membatasi dua hasil per halaman. `top_k` menentukan jumlah hasil, dengan bawaan 8 dan rentang 1–12. Untuk perbandingan, sumber dari rapat berbeda dipilih terlebih dahulu jika kandidat tersedia. Konsep yang hadir bersama pada satu baris mendapat penguatan kecil; mekanisme ini tetap pemeringkatan heuristik.
+
+Permintaan rangkuman tanpa kata kunci, misalnya `Rangkum notulen rapat ke-4 secara lengkap`, memakai strategi `overview`: memilih potongan representatif per bagian/divisi dalam filter aktif. Hasilnya tetap dibatasi `top_k`, sehingga bukan pembacaan seluruh arsip sekaligus.
 
 ### 8.5 Penolakan hasil di luar topik
 
-Pemeriksaan konsep membantu mencegah kata umum seperti `harga` menghasilkan potongan yang tidak membahas subjek pertanyaan, misalnya bitcoin. Jika bukti yang memenuhi aturan tidak ada, sistem mengembalikan respons tanpa bukti dan tidak memanggil model.
+Pemeriksaan konsep membantu mencegah kata umum seperti `harga` menghasilkan potongan yang tidak membahas subjek pertanyaan, misalnya bitcoin. Istilah intent seperti `vendor`, `sewa`, dan `progres` boleh tidak tertulis secara harfiah, tetapi konsep subjek yang tidak dikenal tetap menyebabkan penolakan pada jalur BM25. Jika bukti yang memenuhi aturan tidak ada, sistem mengembalikan respons tanpa bukti dan tidak memanggil model.
 
 Aturan ini tetap heuristik. Salah ketik, istilah baru, dan parafrasa dapat membuat bukti terlewat. “Bukti belum ditemukan” menyatakan hasil pencarian sistem, bukan pembuktian bahwa fakta tersebut sama sekali tidak ada di semua arsip.
 
@@ -337,16 +341,16 @@ Konfigurasi aktif memakai `gemini-3.5-flash-lite`. Model ini menyediakan Free ti
 
 ### 9.2 Konteks dan prompt
 
-Prompt memuat instruksi sistem, pertanyaan, sumber terpilih, dan riwayat singkat. Instruksi meminta bahasa Indonesia, maksimal 80 kata, hanya fakta dari sumber, pembedaan keputusan/rencana, serta pelestarian ketidakpastian. Batas 80 kata adalah instruksi prompt, bukan validasi penghitung kata terpisah.
+Prompt memuat instruksi sistem, pertanyaan, sumber terpilih, dan riwayat singkat. Instruksi meminta bahasa Indonesia, hanya fakta dari sumber, pembedaan keputusan/rencana, serta pelestarian ketidakpastian. Panjang menyesuaikan pertanyaan: sekitar 100 kata untuk pertanyaan biasa, 80 untuk permintaan singkat, 240 untuk perbandingan, atau 300 untuk detail/rangkuman. Pada Ollama batas ini diperkecil menurut anggaran token keluaran. Batas kata merupakan instruksi prompt, bukan validasi penghitung kata terpisah.
 
 | Penyedia | Sumber terfokus | Sumber perbandingan | Batas karakter per sumber |
 | --- | ---: | ---: | ---: |
 | Gemini | Maksimal 4 | Maksimal 8 | 1.600 |
 | Ollama, konfigurasi bawaan | Maksimal 2 | Maksimal 4 | 650 |
 
-Jumlah aktual dibatasi hasil retrieval dan anggaran konteks. Referensi API tetap dapat memuat lebih banyak sumber daripada yang dikirim ke model. Riwayat generasi memakai dua pesan terakhir, masing-masing maksimal 600 karakter, sebagai data yang tidak terverifikasi.
+Permintaan detail/rangkuman memakai batas sumber yang sama dengan perbandingan. Jumlah aktual dibatasi hasil retrieval dan anggaran konteks, dengan cadangan token keluaran sesuai penyedia. Pemilihan konteks perbandingan mengutamakan keterwakilan rapat; kutipan panjang dipilih berdasarkan cakupan konsep pada jendela teks berurutan. Referensi API tetap dapat memuat lebih banyak sumber daripada yang dikirim ke model. Riwayat generasi memakai dua pesan terakhir, masing-masing maksimal 600 karakter, sebagai data yang tidak terverifikasi; riwayat dikurangi lebih dahulu jika anggaran tidak cukup.
 
-Pertanyaan lanjutan sederhana dapat menambahkan topik dari pesan pengguna sebelumnya ke pencarian. Dukungan percakapan masih berbasis aturan dan tidak menyediakan sesi persisten pada server.
+Pertanyaan lanjutan tanpa subjek, seperti `Bagaimana pada rapat ke-2?`, dapat mengambil topik dari pesan pengguna sebelumnya. Tahun dan nomor rapat lama tidak ikut ditambahkan; divisi baru mengesampingkan divisi lama. Pesan asisten tidak dipakai sebagai sumber topik. Perilaku ini berlaku pada `/ask` dan `/search`; pertanyaan efektif tersedia pada metadata `resolved_query`. Dukungan percakapan masih berbasis aturan dan tidak menyediakan sesi persisten pada server.
 
 ### 9.3 Keluaran terstruktur
 
@@ -383,6 +387,7 @@ Pernyataan bahwa seorang juri sudah pasti sementara orang lain belum pasti hadir
 | `llm_unavailable` | Layanan atau koneksi bermasalah. |
 | `invalid_response` | Respons tidak lengkap atau bentuknya tidak valid. |
 | `invalid_citations` | ID sumber jawaban tidak sah. |
+| `context_budget` | Anggaran konteks tidak cukup untuk pertanyaan dan sumber. |
 | `llm_busy` | Slot generasi sedang digunakan. |
 | `llm_warming` | Model lokal sedang dimuat. |
 
@@ -826,7 +831,7 @@ HTTP 429 Google dipetakan ke `fallback_reason=rate_limited` pada mode `auto`, bu
 .\venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Verifikasi ulang pada 19 Oktober 2026 menghasilkan **72 tes lulus**: 63 tes inti dan 9 tes Gemini. Database sementara digunakan agar pengujian tidak menghapus isi arsip pengguna.
+Verifikasi ulang pada 30 November 2026 menghasilkan **90 tes lulus**: 63 tes inti, 9 tes Gemini, dan 18 tes peningkatan retrieval/konteks/konkurensi. Database sementara digunakan agar pengujian tidak menghapus isi arsip pengguna. Dua generasi cloud bersamaan diuji dengan HTTP simulasi, bukan panggilan Gemini nyata.
 
 | Kelompok | Cakupan |
 | --- | --- |
@@ -849,7 +854,9 @@ Log `Embedding gagal` dapat muncul pada tes yang sengaja mensimulasikan kegagala
 
 Skrip mengimpor empat dataset ke database sementara. Kasus pada [eval_cases.json](eval_cases.json) memeriksa keberadaan bukti yang diharapkan, cakupan rapat, filter divisi/rapat, dan tidak munculnya bukti untuk pertanyaan di luar domain.
 
-Hasil: **20/20 kasus lulus**, menggunakan BM25 dan `top_k=8`. Rincian per pertanyaan tersedia pada [EVALUATION.md](EVALUATION.md).
+Hasil: **55/55 kasus lulus**, menggunakan BM25 dan `top_k=8`; termasuk **15 kasus negatif tanpa hasil positif keliru**. Pada 55 kasus yang sama sebelum perubahan retrieval, hasilnya **35/55**. Rincian per pertanyaan tersedia pada [EVALUATION.md](EVALUATION.md). Kasus merupakan regression suite pengembang, bukan benchmark independen.
+
+Evaluator juga melaporkan latensi p50/p95 dan MRR berbasis substring bukti pada kasus yang memiliki `rank_contains`. Hasil mesin dapat disimpan dengan `--json-output scratch/retrieval.json`. Untuk membandingkan hybrid, gunakan `--semantic` setelah model embedding tersedia lokal; evaluator tidak mengunduh model dan tidak mengklaim percobaan hybrid berhasil jika jalurnya jatuh kembali ke BM25. `--cases` memilih berkas kasus lain.
 
 Angka ini menyatakan seluruh kasus yang ditetapkan memenuhi kriteria evaluator. Angka tersebut tidak boleh disebut “akurasi AI 100%”. Evaluator belum mengukur kebenaran setiap klaim generatif, penilaian relevansi oleh manusia, precision/recall retrieval formal, atau generalisasi ke semua pertanyaan.
 
@@ -1030,7 +1037,7 @@ Log server normal muncul pada terminal. Pada sesi pengembangan yang memakai redi
 7. **Kesalahan model:** AI masih dapat salah merangkum atau mengabaikan ketidakpastian.
 8. **Ketergantungan online:** Gemini memerlukan jaringan, kuota, dan akses model.
 9. **Percakapan terbatas:** tidak ada sesi persisten atau pemahaman follow-up menyeluruh.
-10. **Skala belum terukur:** SQLite, vektor langsung, dan satu slot per proses belum diuji untuk banyak pengguna.
+10. **Skala belum terukur:** SQLite, vektor langsung, dan batas slot per proses belum diuji dengan beban banyak pengguna nyata.
 11. **Akses belum lengkap:** key bersama bukan akun/izin individual.
 12. **Evaluasi generatif terbatas:** belum ada jawaban acuan dan penilaian manusia yang cukup untuk klaim akurasi keseluruhan.
 
@@ -1041,7 +1048,7 @@ Log server normal muncul pada terminal. Pada sesi pengembangan yang memakai redi
 | OCR | Mendukung PDF hasil pindai. |
 | Korpus lintas kegiatan | Menguji generalisasi parser dan retrieval. |
 | Penilaian jawaban oleh manusia | Mengukur ketepatan fakta, kelengkapan, dan dukungan sitasi. |
-| Normalisasi bahasa/typo | Memperbaiki pencarian variasi istilah. |
+| Perluasan normalisasi bahasa/typo | Menambah cakupan di luar alias dan istilah domain yang sudah didukung. |
 | Label relevansi dan metrik formal | Mengukur precision@k, recall@k, atau MRR secara tepat. |
 | Eksperimen chunking/konteks | Mengukur pengaruh ukuran potongan dan jumlah sumber. |
 | Indeks vektor khusus | Menangani korpus besar jika kebutuhan sudah terukur. |

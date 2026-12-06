@@ -5,6 +5,7 @@ import logging
 import math
 import re
 import threading
+import unicodedata
 
 from config import Settings
 from database import Repository
@@ -22,20 +23,39 @@ ringkasan rangkum rangkuman bandingkan perbandingan perkembangan perubahan antar
 terbaru terakhir terkini pertama kedua ketiga keempat satu dua tiga empat lalu sebelumnya
 hingga sampai saat sekarang juga bisa dapat oleh apa pun serta lebih lanjut ada banyak
 divisi jawab hari saja ditanyakan informasi informasinya status akan menjadi seorang sebagai
-nantinya nanti bakal bakalan singkat ringkasnya rinci detail lengkap""".split())
+nantinya nanti bakal bakalan singkat ringkasnya rinci detail lengkap
+mohon boleh minta info infonya informasikan informasinya terima kasih makasih dong deh nih
+soal kabar aja ya rinciannya penjelasan penjelasannya""".split())
 SYNONYMS = [
     {"sponsor", "sponsorship", "sponsoran"},
     {"kendala", "hambatan", "masalah", "kesulitan"},
-    {"progres", "progress", "perkembangan"},
+    {"progres", "progress", "perkembangan", "update"},
     {"jobdesk", "job", "tugas", "tanggung", "penanggung", "pj", "pic", "bertanggung", "mengurus", "menangani"},
     {"venue", "lokasi", "tempat"},
     {"pembicara", "narasumber", "speaker"},
     {"medpart", "partner", "partnership"},
     {"anggaran", "rab", "biaya", "budget", "dana"},
-    {"tanggal", "jadwal", "pelaksanaan", "dilaksanakan", "kapan"},
+    {"tanggal", "jadwal", "pelaksanaan", "dilaksanakan", "kapan", "berlangsung"},
     {"ditetapkan", "dipilih", "fiksasi", "fiks", "fix", "memfiksasi", "ditentukan"},
     {"pendaftaran", "pendaftar", "peserta", "registrasi"},
+    {"vendor", "penyedia", "pemasok", "supplier"},
+    {"sewa", "rental", "persewaan"},
 ]
+SYNONYM_TERMS = set().union(*SYNONYMS)
+DOMAIN_TERMS = SYNONYM_TERMS | {"proyektor", "konsumsi", "lanyard", "cocard", "seminar",
+                              "merch", "keamanan", "juri", "moderator", "mc"}
+# Presentation and intent words may be absent from a source; subject names must match.
+INTENT_TERMS = set().union(*(group for group in SYNONYMS if group & {
+    "vendor", "sewa", "progres", "jobdesk", "ditetapkan", "tanggal"}))
+ALIASES = {"gimana": "bagaimana", "gmn": "bagaimana", "jelasin": "jelaskan",
+           "bandingin": "bandingkan", "penanggungjawab": "penanggung jawab",
+           "ricebox": "rice box", "udah": "sudah", "sapa": "siapa",
+           "siapakah": "siapa", "kpn": "kapan"}
+
+
+def normalize_query(query: str) -> str:
+    query = unicodedata.normalize("NFKC", query).lower()
+    return re.sub(r"[^\W_]+", lambda match: ALIASES.get(match[0], match[0]), query)
 
 
 class SemanticEncoder:
@@ -59,6 +79,7 @@ def tokenize(text: str) -> set[str]:
 
 
 def query_groups(query: str) -> list[set[str]]:
+    query = normalize_query(query)
     if re.search(r"\bkapan\b", query, re.I):
         query += " tanggal"
     query = re.sub(r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?\d+", " ", query, flags=re.I)
@@ -66,22 +87,101 @@ def query_groups(query: str) -> list[set[str]]:
     tokens = sorted(t for t in tokenize(query) if t not in STOPWORDS and len(t) > 1 and not t.isdigit())
     groups = []
     for token in tokens[:24]:
+        if token.endswith("nya") and token[:-3] in SYNONYM_TERMS:
+            token = token[:-3]
         group = next((synonyms for synonyms in SYNONYMS if token in synonyms), {token})
         if group not in groups:
             groups.append(group)
     return groups
 
 
+def one_edit_apart(left: str, right: str) -> bool:
+    """One insertion, deletion, substitution or adjacent transposition, never fuzzy names."""
+    if abs(len(left) - len(right)) > 1 or left == right:
+        return False
+    if len(left) == len(right):
+        changed = [i for i, (a, b) in enumerate(zip(left, right)) if a != b]
+        return len(changed) == 1 or (len(changed) == 2 and changed[1] == changed[0] + 1
+            and left[changed[0]] == right[changed[1]] and left[changed[1]] == right[changed[0]])
+    shorter, longer = sorted((left, right), key=len)
+    index = next((i for i, (a, b) in enumerate(zip(shorter, longer)) if a != b), len(shorter))
+    return shorter[index:] == longer[index + 1:]
+
+
+def expand_query(conn, groups: list[set[str]]) -> tuple[list[set[str]], dict[str, str]]:
+    """Use the live FTS vocabulary; keep unknown subjects instead of silently dropping them."""
+    expanded, corrections = [], {}
+    # A connection-local vocabulary also works on databases created by earlier versions.
+    conn.execute("CREATE VIRTUAL TABLE temp.query_vocab USING fts5vocab(main, chunks_fts, 'row')")
+    for group in groups:
+        if len(group) != 1:
+            expanded.append(group)
+            continue
+        term = next(iter(group))
+        replacement = None
+        if term.endswith("nya") and term[:-3] in DOMAIN_TERMS:
+            stem = term[:-3]
+            replacement = stem
+        elif conn.execute("SELECT 1 FROM query_vocab WHERE term=?", (term,)).fetchone():
+            expanded.append(group)
+            continue
+        # Only expand to known domain vocabulary. Arbitrary person/organisation names
+        # must never be rewritten to a different person/organisation in the archive.
+        if replacement is None and len(term) >= 5:
+            alternatives = [word for word in DOMAIN_TERMS if len(word) >= 5
+                            and word[0] == term[0] and one_edit_apart(term, word)]
+            choices = set(alternatives)
+            if len(choices) == 1:
+                replacement = choices.pop()
+        if replacement:
+            corrections[term] = replacement
+            group = next((synonyms for synonyms in SYNONYMS if replacement in synonyms), {replacement})
+        if group not in expanded:
+            expanded.append(group)
+    return expanded, corrections
+
+
+def resolve_followup(req: PertanyaanRequest) -> PertanyaanRequest:
+    """Carry a user's topic forward, while current meeting/year/division takes priority."""
+    if not req.history:
+        return req
+    query = normalize_query(req.pertanyaan)
+    if re.search(r"\b(rangkum|rangkuman|ringkasan)\b", query) and not re.search(r"\b(itu|tersebut|mereka)\b", query):
+        return req
+    groups = query_groups(query)
+    topicless = not any(not group <= INTENT_TERMS for group in groups)
+    if not topicless:
+        return req
+    division = req.divisi or infer_division(req.pertanyaan)
+    for message in reversed(req.history):
+        if message.role != "user":
+            continue
+        prior = normalize_query(message.content[:600])
+        division = division or infer_division(prior)
+        # Extract topics rather than appending old temporal constraints to a new question.
+        prior = re.sub(r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?"
+                       r"(?:\d+|pertama|kedua|ketiga|keempat)\b", " ", prior)
+        prior = re.sub(r"\b(?:20\d{2}|terbaru|terakhir|terkini)\b", " ", prior)
+        tokens = tokenize(prior)
+        terms = [sorted(group & tokens or group)[0] for group in query_groups(prior)
+                 if not group <= INTENT_TERMS and not group & set(DIVISIONS)]
+        if terms:
+            return req.model_copy(update={"pertanyaan": req.pertanyaan + " " + " ".join(terms),
+                                          "divisi": division})
+    return req
+
+
+def infer_division(query: str) -> str | None:
+    explicit = re.search(r"\bdivisi\s+(" + "|".join(DIVISIONS) + r")\b", query, re.I)
+    if explicit:
+        return DIVISIONS[explicit[1].lower()]
+    inferred = {DIVISIONS[token] for token in tokenize(query) if token in DIVISIONS and token != "acara"}
+    return next(iter(inferred)) if len(inferred) == 1 else None
+
+
 def build_filters(req: PertanyaanRequest):
     conditions, parameters = [], []
-    division = req.divisi
-    if not division:
-        explicit = re.search(r"\bdivisi\s+(" + "|".join(DIVISIONS) + r")\b", req.pertanyaan, re.I)
-        if explicit:
-            division = DIVISIONS[explicit[1].lower()]
-        else:
-            division = next((DIVISIONS[token] for token in tokenize(req.pertanyaan)
-                if token in DIVISIONS and token != "acara"), None)
+    division = req.divisi or infer_division(req.pertanyaan)
     if division:
         division = DIVISIONS.get(division.lower(), division)
         conditions.append("(c.divisi = ? COLLATE NOCASE OR d.divisi = ? COLLATE NOCASE)")
@@ -104,16 +204,20 @@ def build_filters(req: PertanyaanRequest):
 
 
 def person_question(query: str) -> bool:
-    return bool(re.search(r"\bsiapa(?:kah)?\b", query, re.I))
+    return bool(re.search(r"\bsiapa\b", normalize_query(query)))
 
 
 def comparison_question(query: str) -> bool:
-    return bool(re.search(r"\b(bandingkan|perbandingan|perkembangan|perubahan|antar|semua|seluruh|riwayat)\b", query, re.I))
+    query = normalize_query(query)
+    return bool(re.search(r"\b(bandingkan|perbandingan|perubahan|antar|semua|seluruh|riwayat)\b", query)
+                or (re.search(r"\bperkembangan\b", query)
+                    and not re.search(r"\b(terbaru|terakhir|terkini)\b", query)))
 
 
 def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest, semantic=None):
     groups = query_groups(req.pertanyaan)
-    if not groups:
+    overview = not groups and bool(re.search(r"\b(rangkum|rangkuman|ringkasan)\b", normalize_query(req.pertanyaan)))
+    if not groups and not overview:
         return [], {"retrieval": "bm25", "warning": None}
     conditions, parameters = build_filters(req)
     columns = "c.*,d.nama_file,d.tahun,d.meeting_number source_meeting_number"
@@ -126,6 +230,7 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
     latest = explicit_latest or implicit_latest
     as_of = None
     with repository.connect() as conn:
+        groups, corrections = expand_query(conn, groups) if groups else ([], {})
         if latest:
             where = " WHERE " + " AND ".join(conditions) if conditions else ""
             row = conn.execute("SELECT max(c.meeting_date)" + join + where, parameters).fetchone()
@@ -135,14 +240,21 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
                 parameters.append(row[0])
         where = " AND " + " AND ".join(conditions) if conditions else ""
         # Only alphanumeric tokens reach MATCH; user FTS operators are never executed.
-        expression = " OR ".join('"' + word + '"' for group in groups for word in sorted(group))
-        rows = conn.execute("SELECT " + columns + ", bm25(chunks_fts, 1.0, 0.35) bm25_score" + join +
-            " JOIN chunks_fts ON chunks_fts.rowid=c.id WHERE chunks_fts MATCH ?" + where +
-            " ORDER BY bm25_score, c.id LIMIT 120", [expression, *parameters]).fetchall()
+        if overview:
+            rows = conn.execute("SELECT " + columns + ", row_number() OVER (PARTITION BY "
+                "c.document_id,c.meeting_date,c.divisi ORDER BY length(c.konten_teks) DESC,c.id) section_rank" + join +
+                " WHERE 1=1" + where + " ORDER BY section_rank,c.meeting_date DESC,c.divisi,c.id LIMIT 120",
+                parameters).fetchall()
+        else:
+            expression = " OR ".join('"' + word + '"' for group in groups for word in sorted(group))
+            rows = conn.execute("SELECT " + columns + ", bm25(chunks_fts, 1.0, 0.35) bm25_score" + join +
+                " JOIN chunks_fts ON chunks_fts.rowid=c.id WHERE chunks_fts MATCH ?" + where +
+                " ORDER BY bm25_score, c.id LIMIT 120", [expression, *parameters]).fetchall()
         candidates = {row["id"]: {**dict(row), "rrf": 1 / (60 + rank)} for rank, row in enumerate(rows, 1)}
         warning = None
-        strategy = "bm25"
-        if semantic is not None:
+        semantic_failed = False
+        strategy = "overview" if overview else "bm25"
+        if semantic is not None and not overview:
             try:
                 vector = semantic.encode([req.pertanyaan])[0]
                 semantic_rows = conn.execute("SELECT " + columns + join +
@@ -166,6 +278,7 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
                     warning = "Belum ada embedding untuk model aktif. Jalankan ingest.py --reindex."
             except Exception:
                 logger.exception("Pencarian semantik gagal; menggunakan BM25")
+                semantic_failed = True
                 warning = "Pencarian semantik tidak tersedia; hasil menggunakan pencarian kata kunci."
 
     qualified = []
@@ -174,16 +287,27 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
     corpus_tokens = set()
     for candidate in candidates.values():
         corpus_tokens.update(tokenize(candidate["konten_teks"] + " " + candidate["divisi"]))
-    missing_concepts = any(not group & corpus_tokens for group in groups)
+    subjects = [group for group in groups if not group <= INTENT_TERMS]
+    required_groups = subjects or groups
+    missing_concepts = any(not group & corpus_tokens for group in required_groups)
     for candidate in candidates.values():
+        if overview:
+            candidate.update(coverage=1.0, score=candidate["rrf"])
+            qualified.append(candidate)
+            continue
         tokens = tokenize(candidate["konten_teks"] + " " + candidate["divisi"])
         coverage = sum(bool(group & tokens) for group in groups) / len(groups)
-        minimum = 1.0 if len(groups) <= 2 else 0.6
-        if (missing_concepts or coverage < minimum) and candidate.get("semantic_score", 0) < 0.65:
+        subject_coverage = sum(bool(group & tokens) for group in required_groups) / len(required_groups)
+        minimum = 1.0 if len(required_groups) <= 2 else 0.6
+        if (missing_concepts or subject_coverage < minimum) and candidate.get("semantic_score", 0) < 0.65:
             continue
         candidate["coverage"] = coverage
         # Coverage prevents a single frequent keyword from outranking a precise match.
         candidate["score"] = candidate["rrf"] * (0.4 + 0.6 * coverage)
+        # Prefer evidence whose concepts occur together, rather than scattered dialogue.
+        local_coverage = max((sum(bool(group & line_tokens) for group in groups) / len(groups)
+                              for line_tokens in map(tokenize, candidate["konten_teks"].splitlines())), default=0)
+        candidate["score"] *= 1 + 0.25 * local_coverage
         if re.search(r"\b(progres|progress|perkembangan)\b", req.pertanyaan, re.I):
             for group in groups:
                 topic = "|".join(re.escape(term) for term in group)
@@ -247,7 +371,9 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
     return selected, {"retrieval": strategy, "warning": warning,
                       "temporal_scope": "latest_implicit" if implicit_latest else "latest_explicit" if explicit_latest
                         else "specific_meeting" if specific_meeting else "all_meetings",
-                      "as_of": as_of}
+                      "as_of": as_of, "query_corrections": corrections,
+                      "candidate_count": len(candidates), "qualified_count": len(qualified),
+                      "semantic_fallback": semantic_failed}
 
 
 def references(chunks: list[dict]) -> list[dict]:
