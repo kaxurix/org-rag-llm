@@ -1,7 +1,7 @@
 # CampusOrg: Asisten Arsip Notulen Organisasi Berbasis Retrieval-Augmented Generation
 
 **Studi Kasus Soedirman Technophoria 2026**  
-**Laporan Kemajuan sampai Pertemuan ke-7 — Kelompok 5**
+**Laporan Kemajuan Proyek — Kelompok 5**
 
 | Nama anggota | NIM |
 | --- | --- |
@@ -11,10 +11,10 @@
 | Kautsar Rifqi Aditya | H1D025084 |
 | Haiban Nur Irvanof | H1D025085 |
 
-**Periode verifikasi:** sampai 19 Oktober 2026.  
+**Periode verifikasi:** sampai 6 Desember 2026.  
 **Repositori:** [kaxurix/org-rag-llm](https://github.com/kaxurix/org-rag-llm).
 
-Laporan ini mencatat perkembangan prototipe sampai pertemuan ke-7. Hasil pengujian yang sudah tersedia disajikan sebagai hasil awal, sedangkan kesimpulan dibatasi pada fungsi dan skenario yang telah diperiksa. Evaluasi kualitas jawaban secara menyeluruh serta penerapan pada pengguna organisasi masih menjadi pekerjaan lanjutan.
+Laporan ini mencatat perkembangan prototipe hingga pembaruan pada 6 Desember 2026. Hasil pengujian yang sudah tersedia disajikan sebagai hasil verifikasi tahap pengembangan, sedangkan kesimpulan dibatasi pada fungsi dan skenario yang telah diperiksa. Evaluasi kualitas jawaban secara menyeluruh oleh penilai independen serta penerapan pada pengguna organisasi masih menjadi pekerjaan lanjutan.
 
 **Susunan laporan:** [1. Pendahuluan](#1-pendahuluan), [2. Related Work](#2-related-work), [3. Metode Penelitian](#3-metode-penelitian), [4. Hasil dan Diskusi](#4-hasil-dan-diskusi), [5. Kesimpulan](#5-kesimpulan), dan [6. Daftar Pustaka](#6-daftar-pustaka).
 
@@ -38,9 +38,9 @@ Ketidakpastian model juga tidak selalu tampak dari gaya jawabannya. Shorinwa dkk
 
 Penilaian keberhasilan perlu membedakan kemampuan perangkat lunak dan mutu jawaban. Chang dkk. menunjukkan bahwa evaluasi LLM mencakup pertanyaan tentang apa yang diuji, pada konteks apa, dan dengan cara apa. Untuk CampusOrg, pemisahan ini berarti kelulusan tes API, keberhasilan pencarian bukti, dan ketepatan rangkuman tidak boleh digabung menjadi satu klaim akurasi. Model yang berhasil merespons belum tentu menggunakan semua bukti penting yang tersedia. [18](https://doi.org/10.1145/3641289)
 
-Rancangan awal proyek sempat mempertimbangkan graf pengetahuan. Pan dkk. memetakan hubungan LLM dengan *knowledge graph*, termasuk penggunaan graf untuk memperkaya model maupun penggunaan model untuk membangun graf. Namun, alur aktif CampusOrg saat ini belum membentuk entitas dan relasi pengetahuan. Penyimpanan relasi dokumen dengan potongan teks pada database tidak dengan sendirinya menjadi GraphRAG. Oleh sebab itu, laporan pertemuan ke-7 ini menggunakan istilah RAG sesuai implementasi yang tersedia, sedangkan pengembangan berbasis graf ditempatkan sebagai kemungkinan lanjutan. [19](https://doi.org/10.1109/TKDE.2024.3352100)
+Rancangan awal proyek sempat mempertimbangkan graf pengetahuan. Pan dkk. memetakan hubungan LLM dengan *knowledge graph*, termasuk penggunaan graf untuk memperkaya model maupun penggunaan model untuk membangun graf. Namun, alur aktif CampusOrg saat ini belum membentuk entitas dan relasi pengetahuan. Penyimpanan relasi dokumen dengan potongan teks pada database tidak dengan sendirinya menjadi GraphRAG. Oleh sebab itu, laporan ini menggunakan istilah RAG sesuai implementasi yang tersedia, sedangkan pengembangan berbasis graf ditempatkan sebagai kemungkinan lanjutan. [19](https://doi.org/10.1109/TKDE.2024.3352100)
 
-Berangkat dari kebutuhan tersebut, CampusOrg dikembangkan sebagai prototipe pencarian dan tanya jawab PDF notulen S-TECH 2026. Fokus sampai pertemuan ke-7 adalah memastikan dokumen dapat diolah, bukti dapat ditelusuri hingga halaman sumber, dan aplikasi tetap memberikan informasi ketika generasi AI tidak berjalan. Kajian Knollmeyer dkk. mengenai evaluasi RAG menekankan pemisahan relevansi konteks, kesetiaan jawaban terhadap sumber, ketepatan, dan kualitas sitasi. Pemisahan itulah yang digunakan untuk membatasi pembahasan hasil awal dan menentukan pekerjaan evaluasi berikutnya. [20](https://doi.org/10.1007/s42979-026-05134-x)
+Berangkat dari kebutuhan tersebut, CampusOrg dikembangkan sebagai prototipe pencarian dan tanya jawab PDF notulen S-TECH 2026. Fokus pengembangan adalah memastikan dokumen dapat diolah, bukti dapat ditelusuri hingga halaman sumber, dan aplikasi tetap memberikan informasi ketika generasi AI tidak berjalan. Kajian Knollmeyer dkk. mengenai evaluasi RAG menekankan pemisahan relevansi konteks, kesetiaan jawaban terhadap sumber, ketepatan, dan kualitas sitasi. Pemisahan itulah yang digunakan untuk membatasi pembahasan hasil dan menentukan pekerjaan evaluasi berikutnya. [20](https://doi.org/10.1007/s42979-026-05134-x)
 
 ### 1.2 Rumusan Masalah
 
@@ -56,9 +56,9 @@ Bagi pengurus organisasi, manfaat yang dituju adalah lebih mudahnya menemukan ke
 
 ### 1.4 Ruang Lingkup dan Status Proyek
 
-Korpus evaluasi berisi empat PDF notulen S-TECH 2026 yang memiliki teks yang dapat diekstraksi. Pencarian utama menggunakan BM25 pada SQLite FTS5. Gemini `gemini-3.5-flash-lite` digunakan untuk generasi online, sementara Ollama tersedia sebagai alternatif lokal. Tidak dilakukan pelatihan ulang atau *fine-tuning* model.
+Korpus evaluasi regresi berisi empat PDF notulen S-TECH 2026 yang memiliki teks yang dapat diekstraksi, sementara repositori juga menyertakan PDF notulen rapat ke-5 (total impor bawaan lima PDF atau 76 halaman). Pencarian utama menggunakan BM25 pada SQLite FTS5. Gemini `gemini-3.5-flash-lite` digunakan untuk generasi online, sementara Ollama tersedia sebagai alternatif lokal. Tidak dilakukan pelatihan ulang atau *fine-tuning* model.
 
-Sampai pertemuan ke-7, layanan API dan pengujian fungsi dasar sudah tersedia. Pencarian vektor masih berupa opsi yang belum menjadi konfigurasi evaluasi utama. Antarmuka pengguna grafis, OCR, graf pengetahuan, evaluasi RAGAS, pengujian banyak pengguna, dan penilaian kualitas jawaban oleh pengguna belum dilaksanakan. Hasil yang disajikan pada laporan ini karena itu diperlakukan sebagai hasil awal pengembangan.
+Sampai pembaruan 6 Desember 2026, layanan API, antarmuka web dasar, serta pengujian otomatis dan evaluasi retrieval sudah tersedia. Pencarian vektor masih berupa opsi yang belum menjadi konfigurasi evaluasi utama. OCR, graf pengetahuan, evaluasi RAGAS, pengujian banyak pengguna secara bersamaan dalam skala produksi, dan penilaian kualitas jawaban oleh pengguna organisasi belum dilaksanakan. Hasil yang disajikan pada laporan ini karena itu diperlakukan sebagai hasil verifikasi prototipe pengembangan.
 
 ## 2. Related Work
 
@@ -145,7 +145,7 @@ PDF pertama dan kedua semula memuat rapat tambahan sehingga berjumlah 37 dan 22 
 
 Divisi yang dikenali adalah Acara, ATP, Humas, Keamanan, Konsumsi, PDD, Sekbend, dan Usdan. Bagian yang heading-nya belum dikenali menggunakan kategori awal, biasanya Umum. Tidak ada proses anonimisasi otomatis sehingga penggunaan nama dan isi notulen tetap memerlukan perhatian terhadap izin pemilik dokumen.
 
-Evaluasi pencarian memakai database sementara berisi empat PDF tersebut. Database aktif saat pengambilan tampilan berisi enam dokumen, 116 halaman, dan 282 potongan karena juga menyimpan versi PDF gabungan. Statistik database aktif tidak digabung ke perhitungan evaluasi korpus empat PDF.
+Evaluasi pencarian memakai database sementara berisi empat PDF tersebut agar hasil rangkaian uji dapat dibandingkan secara konsisten. Selain keempat PDF evaluasi, repositori juga menyertakan `NOTULA RABES STECH 2026 5.pdf` (rapat ke-5 tanggal 28 Oktober 2026, 19 halaman), sehingga impor bawaan aplikasi memproses lima PDF dengan total 76 halaman. Statistik database aktif yang memuat dokumen tambahan tidak digabung ke perhitungan evaluasi korpus empat PDF.
 
 ### 3.3 Arsitektur dan Penyimpanan
 
@@ -189,7 +189,7 @@ Pertanyaan ditokenisasi dan dibersihkan dari kata umum. Sinonim manual menghubun
 
 FTS5 mengambil maksimal 120 kandidat BM25. Kandidat diperiksa berdasarkan ketercakupan konsep dan diberi bobot aturan sesuai ciri notulen. Misalnya, bagian kemajuan sponsor diutamakan untuk pertanyaan perkembangan sponsor, sedangkan kalimat keputusan peran dibedakan dari daftar pembagian tugas. Pengurangan duplikasi membatasi kemunculan teks yang sangat mirip dan maksimal dua hasil dari satu halaman.
 
-Jumlah hasil mengikuti `top_k`, dengan bawaan delapan dan rentang satu sampai dua belas. Pada pertanyaan perbandingan, sumber dari rapat berbeda diupayakan hadir jika kandidat relevan tersedia. Penggabungan peringkat juga disediakan untuk jalur vektor opsional, tetapi evaluasi utama tidak mengaktifkan encoder.
+Jumlah hasil mengikuti `top_k`, dengan bawaan delapan dan rentang satu sampai dua belas. Pada pertanyaan perbandingan, sumber dari rapat berbeda diupayakan hadir jika kandidat relevan tersedia. Pada pembaruan terbaru, retrieval juga menangani perpindahan rapat pada pertanyaan lanjutan, rangkuman tanpa kata kunci spesifik, serta variasi parafrasa, bahasa percakapan, dan salah ketik (*typo*). Penggabungan peringkat juga disediakan untuk jalur vektor opsional, tetapi evaluasi utama tidak mengaktifkan encoder.
 
 Permintaan “terbaru” mengacu pada tanggal rapat terakhir dalam filter aktif. Pertanyaan “siapa” tanpa penanda historis, nomor rapat, atau perbandingan juga menggunakan rapat terbaru secara implisit. Bila bukti tidak ada pada lingkup tersebut, sistem tidak beralih diam-diam ke rapat lama. Aturan ini tetap perlu diuji pada variasi penulisan pertanyaan yang lebih luas.
 
@@ -210,13 +210,13 @@ Model mengembalikan JSON yang memuat teks serta ID sumber. Pydantic memvalidasi 
 
 Tanpa bukti, sistem dapat mengembalikan `no_evidence` tanpa memanggil model. Pernyataan peran yang eksplisit dapat dirender sebagai `source_match`. Label mode aktual ditampilkan agar pengguna mengetahui asal respons.
 
-Batas waktu Gemini secara bawaan adalah 40 detik. Ketika kuota habis, model terlambat, atau sitasi tidak sah, mode `auto` menampilkan kutipan dengan alasan seperti `rate_limited`, `llm_timeout`, atau `invalid_citations`. Generasi dibatasi satu slot per proses agar permintaan tidak menumpuk. Belum tersedia pengelolaan antrean global lintas beberapa server.
+Batas waktu Gemini secara bawaan adalah 40 detik dengan batas keluaran `GEMINI_MAX_TOKENS` sebesar 2.048 token dan anggaran konteks yang disesuaikan agar sumber terpenting tetap termuat. Ketika kuota habis, model terlambat, atau sitasi tidak sah, mode `auto` menampilkan kutipan dengan alasan seperti `rate_limited`, `llm_timeout`, atau `invalid_citations`. Melalui `GENERATION_CONCURRENCY` (bawaan `0` atau otomatis), generasi cloud Gemini dapat berjalan hingga empat slot simultan per proses, sedangkan generasi lokal Ollama dibatasi satu slot per proses agar permintaan tidak menumpuk. Belum tersedia pengelolaan antrean global lintas beberapa server.
 
 ### 3.7 Rancangan Pengujian
 
 Pengujian dipisahkan menjadi tes perangkat lunak, evaluasi retrieval, dan uji generasi langsung. Pemisahan ini mengikuti kebutuhan untuk menjelaskan apa yang sebenarnya diukur pada tiap hasil, sebagaimana dibahas dalam literatur evaluasi [18], [20].
 
-Tes otomatis memakai database sementara dan respons HTTP simulasi untuk gangguan model. Evaluator retrieval mengimpor empat PDF, kemudian menjalankan 20 kasus BM25 dengan `top_k=8`. Lima belas kasus mengharapkan bukti tertentu, sedangkan lima kasus mengharapkan hasil kosong. Syarat dapat mencakup kemunculan teks bukti, keterwakilan rapat, atau batas divisi/rapat. Daftar kasus tersimpan pada [eval_cases.json](../eval_cases.json).
+Tes otomatis memakai database sementara dan respons HTTP simulasi untuk gangguan model. Evaluator retrieval mengimpor empat PDF, kemudian menjalankan 55 kasus BM25 dengan `top_k=8`: 40 kasus positif (mencakup fakta, tanggal, divisi, parafrasa, bahasa percakapan, *typo*, filter historis, dan perbandingan) serta 15 kasus negatif yang mengharapkan hasil kosong. Syarat dapat mencakup kemunculan teks bukti, keterwakilan rapat, batas divisi/rapat, serta penghitungan latensi dan *Mean Reciprocal Rank* (MRR@8) pada pertanyaan berlabel acuan. Daftar kasus tersimpan pada [eval_cases.json](../eval_cases.json).
 
 Uji generasi langsung dilakukan melalui pemanggilan endpoint API `/api/ask` dengan model Gemini nyata.
 
@@ -237,27 +237,27 @@ Dengan demikian, pemakaian Gemini perlu mempertimbangkan izin penggunaan notulen
 
 ## 4. Hasil dan Diskusi
 
-### 4.1 Capaian Awal sampai Pertemuan ke-7
+### 4.1 Capaian Pengembangan sampai 6 Desember 2026
 
-Sampai tahap ini, impor PDF, penyimpanan, pencarian, dan penyajian sumber telah tersambung dalam layanan backend. Gemini dapat dipanggil melalui API untuk membentuk jawaban, sementara kutipan tetap tersedia ketika generasi tidak digunakan atau gagal.
+Sampai tahap ini, impor PDF (termasuk notulen rapat ke-5), penyimpanan, pencarian, antarmuka web, dan penyajian sumber telah tersambung dalam layanan backend. Gemini dapat dipanggil melalui API untuk membentuk jawaban, sementara kutipan tetap tersedia ketika generasi tidak digunakan atau gagal.
 
-**Tabel 5. Ringkasan verifikasi awal pada 19 Oktober 2026.**
+**Tabel 5. Ringkasan verifikasi sistem pada 6 Desember 2026.**
 
 | Pemeriksaan | Hasil | Arti hasil |
 | --- | --- | --- |
-| Tes otomatis | 72 tes lulus. | Perilaku yang diperiksa sesuai harapan tes. |
-| Evaluasi retrieval | 20 dari 20 kasus lulus. | Bukti dan filter memenuhi syarat kasus yang ditetapkan. |
-| Satu uji Gemini langsung | Berhasil tanpa fallback. | Jalur generasi online dapat dipanggil dan mengembalikan respons valid. |
+| Tes otomatis (`unittest`) | 91 tes lulus. | Perilaku unit, API, jawaban, retrieval, dan simulasi Gemini sesuai harapan tes. |
+| Evaluasi retrieval | 55 dari 55 kasus lulus (0/15 positif keliru). | Bukti dan filter memenuhi syarat kasus yang ditetapkan; p50 3,454 ms, p95 7,487 ms, MRR@8 = 1,0 pada 7 pertanyaan acuan. |
+| Satu uji Gemini langsung (19 Oktober 2026) | Berhasil tanpa fallback. | Jalur generasi online dapat dipanggil dan mengembalikan respons valid. |
 
-Tabel ini belum menunjukkan keberhasilan penggunaan di organisasi sehari-hari. Pengurus belum dilibatkan dalam penilaian manfaat dan kepuasan, sementara variasi dokumen maupun pertanyaan masih terbatas.
+Tabel ini belum menunjukkan keberhasilan penggunaan di organisasi sehari-hari. Pengurus belum dilibatkan dalam penilaian manfaat dan kepuasan, sementara evaluasi langsung pada model Gemini/Ollama untuk seluruh 55 kasus belum dilakukan.
 
 ### 4.2 Pengujian Otomatis dan Retrieval
 
-Rangkaian otomatis terdiri dari 13 tes penyimpanan, 5 tes pembagian teks, 12 tes API, 14 tes jawaban, 13 tes dataset nyata, 3 tes semantik, 3 tes perbaikan PDF, dan 9 tes Gemini. Seluruhnya lulus. Tes semantik memakai encoder simulasi dan tes Gemini otomatis memakai respons HTTP simulasi, sehingga tidak mewakili pengukuran mutu kedua model secara langsung.
+Rangkaian otomatis terdiri atas 91 tes yang tersebar pada `tests/test_core.py`, `tests/test_gemini.py`, dan `tests/test_improvements.py`—mencakup tes penyimpanan, pembagian teks, API, jawaban, dataset nyata, semantik simulasi, perbaikan PDF, Gemini simulasi, perpindahan rapat pada pertanyaan lanjutan, rangkuman tanpa kata kunci, pemilihan kutipan, anggaran konteks, dan dua generasi cloud bersamaan. Seluruhnya lulus dalam 10,843 detik. Tes semantik memakai encoder simulasi dan tes Gemini otomatis memakai respons HTTP simulasi, sehingga tidak mewakili pengukuran mutu kedua model secara langsung.
 
-Pada evaluasi retrieval, 15 kasus positif mengembalikan bukti yang diharapkan dan 5 kasus negatif tidak menghasilkan potongan relevan menurut evaluator. Kasus mencakup penanggung jawab, vendor, kendala divisi, tanggal rapat, sponsor terbaru, perbandingan, dan pertanyaan di luar arsip. Rincian tersedia pada [hasil evaluasi](../EVALUATION.md).
+Pada evaluasi retrieval, rangkaian regresi yang diperluas menjadi 55 kasus menunjukkan 40 kasus positif mengembalikan bukti yang diharapkan dan 15 kasus negatif tidak menghasilkan potongan relevan menurut evaluator (0 positif keliru). Pengukuran satu putaran lokal tanpa generasi AI mencatat latensi p50 sebesar 3,454 ms dan p95 sebesar 7,487 ms, dengan MRR bukti acuan@8 sebesar 1,0 pada 7 pertanyaan berlabel substring bukti. Kasus mencakup penanggung jawab, vendor, kendala divisi, tanggal rapat, sponsor terbaru, parafrasa, bahasa percakapan, *typo*, perbandingan, dan pertanyaan di luar arsip. Rincian tersedia pada [hasil evaluasi](../EVALUATION.md).
 
-Angka 20/20 menyatakan kelulusan kasus, bukan akurasi AI 100%. Evaluator memeriksa bukti serta filter, tidak menilai seluruh kalimat jawaban. Pertanyaan juga disusun dari korpus yang dikenal pengembang, sehingga belum menjadi himpunan uji independen. Keterbatasan tersebut sejalan dengan perlunya dimensi evaluasi yang terpisah dalam [18] dan [20].
+Angka 55/55 menyatakan kelulusan kasus, bukan akurasi AI 100%. Evaluator memeriksa bukti serta filter, tidak menilai seluruh kalimat jawaban. Pertanyaan juga disusun sebagai *regression suite* pengembang dari korpus yang dikenal, sehingga belum menjadi himpunan uji independen. Keterbatasan tersebut sejalan dengan perlunya dimensi evaluasi yang terpisah dalam [18] dan [20].
 
 ### 4.3 Pengamatan Generasi Gemini
 
@@ -292,15 +292,15 @@ BM25 dan metadata menyediakan dasar yang mudah diperiksa pada korpus kecil. Keke
 
 Contoh rangkuman yang melewatkan Agustus menjadi perhatian untuk tahap berikutnya. Struktur jawaban per rapat atau ruang jawaban yang lebih panjang dapat diuji, tetapi perbaikannya harus dinilai berdasarkan kelengkapan dan dukungan bukti. Menambah sitasi saja belum menjawab masalah tersebut [14], [20].
 
-Prioritas setelah pertemuan ke-7 adalah memperluas pertanyaan uji, melibatkan penilai di luar pengembang, dan menilai ketepatan fakta, kelengkapan, serta lingkup waktu. Setelah dasar evaluasi tersedia, eksperimen hybrid retrieval, perubahan ukuran potongan, dan pengulangan pengukuran latensi dapat dilakukan. GraphRAG tetap menjadi kemungkinan lanjutan apabila kebutuhan relasi antardokumen telah ditemukan, bukan capaian yang sudah diklaim pada tahap ini.
+Prioritas berikutnya adalah memperluas pertanyaan uji di luar *regression suite* pengembang, melibatkan penilai di luar pengembang, dan menilai ketepatan fakta, kelengkapan, serta lingkup waktu pada generasi AI nyata. Setelah dasar evaluasi tersedia, eksperimen hybrid retrieval, perubahan ukuran potongan, dan pengulangan pengukuran latensi Gemini/Ollama dapat dilakukan. GraphRAG tetap menjadi kemungkinan lanjutan apabila kebutuhan relasi antardokumen telah ditemukan, bukan capaian yang sudah diklaim pada tahap ini.
 
 ## 5. Kesimpulan
 
 ### Kesimpulan Sementara
 
-Sampai pertemuan ke-7, CampusOrg telah memiliki prototipe backend yang mengolah PDF notulen, menyimpan metadata rapat, mencari bukti melalui SQLite FTS5/BM25, dan menyajikan jawaban bersama sumber melalui REST API. Gemini digunakan untuk generasi online, sedangkan jawaban langsung serta kutipan menyediakan jalur fallback sesuai kondisi. Implementasi yang tersedia adalah RAG berbasis dokumen dan metadata; graf pengetahuan dan antarmuka visual belum dibangun.
+Sampai pembaruan 6 Desember 2026, CampusOrg telah memiliki prototipe backend dan antarmuka web yang mengolah PDF notulen (lima PDF pada impor bawaan), menyimpan metadata rapat, mencari bukti melalui SQLite FTS5/BM25, dan menyajikan jawaban bersama sumber melalui REST API. Gemini digunakan untuk generasi online dengan dukungan hingga empat slot konkuren per proses, sedangkan jawaban langsung serta kutipan menyediakan jalur fallback sesuai kondisi. Implementasi yang tersedia adalah RAG berbasis dokumen dan metadata; graf pengetahuan belum dibangun.
 
-Verifikasi awal menghasilkan 72 tes otomatis lulus dan 20 kasus retrieval memenuhi syarat evaluator. Satu uji Gemini juga menghasilkan jawaban tanpa fallback dalam sekitar 5,3 detik waktu server. Hasil tersebut mendukung kesimpulan bahwa alur fungsional backend prototipe sudah berjalan pada lingkup pengujian saat ini.
+Verifikasi terbaru menghasilkan 91 tes otomatis lulus dan 55 dari 55 kasus evaluasi retrieval memenuhi syarat evaluator (0/15 positif keliru, latensi p50 3,454 ms dan p95 7,487 ms, serta MRR@8 = 1,0 pada 7 pertanyaan acuan). Satu uji Gemini langsung pada 19 Oktober 2026 juga menghasilkan jawaban tanpa fallback dalam sekitar 5,3 detik waktu server. Hasil tersebut mendukung kesimpulan bahwa alur fungsional prototipe sudah berjalan baik pada lingkup pengujian saat ini.
 
 Efektivitas pada penggunaan organisasi dan kualitas jawaban secara menyeluruh belum dapat disimpulkan. Rangkuman yang belum mencakup seluruh rapat menunjukkan perlunya evaluasi generatif lebih lanjut. Pekerjaan berikutnya diarahkan pada pertanyaan uji yang lebih beragam, penilaian independen, dan pengukuran yang konsisten sebelum melakukan perbandingan metode, pembangunan antarmuka pengguna, atau penerapan yang lebih luas.
 
