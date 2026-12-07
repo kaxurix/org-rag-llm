@@ -40,6 +40,9 @@ SYNONYMS = [
     {"pendaftaran", "pendaftar", "peserta", "registrasi"},
     {"vendor", "penyedia", "pemasok", "supplier"},
     {"sewa", "rental", "persewaan"},
+    # Notulen menulis "dc" (dresscode), bukan "dresscode"; tanpa grup ini
+    # subjek pertanyaan dianggap asing dan bukti ditolak.
+    {"dc", "dresscode"},
 ]
 SYNONYM_TERMS = set().union(*SYNONYMS)
 DOMAIN_TERMS = SYNONYM_TERMS | {"proyektor", "konsumsi", "lanyard", "cocard", "seminar",
