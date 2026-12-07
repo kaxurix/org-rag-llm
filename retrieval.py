@@ -162,7 +162,7 @@ def expand_query(conn, groups: list[set[str]]) -> tuple[list[set[str]], dict[str
     """Use the live FTS vocabulary; keep unknown subjects instead of silently dropping them."""
     expanded, corrections = [], {}
     # A connection-local vocabulary also works on databases created by earlier versions.
-    conn.execute("CREATE VIRTUAL TABLE temp.query_vocab USING fts5vocab(main, chunks_fts, 'row')")
+    conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.query_vocab USING fts5vocab(main, chunks_fts, 'row')")
     for group in groups:
         if len(group) != 1:
             expanded.append(group)
@@ -304,6 +304,10 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
     latest = explicit_latest or implicit_latest
     as_of = None
     with repository.connect() as conn:
+        # Frekuensi dokumen setiap istilah arsip; dipakai saat syarat antar konsep
+        # tidak menyisakan hasil (lihat tangga pelonggaran di bawah).
+        conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.query_vocab USING fts5vocab(main, chunks_fts, 'row')")
+        vocabulary = {row[0]: row[1] for row in conn.execute("SELECT term, doc FROM temp.query_vocab")}
         groups, corrections = expand_query(conn, groups) if groups else ([], {})
         if latest:
             where = " WHERE " + " AND ".join(conditions) if conditions else ""
@@ -360,8 +364,11 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
     # Unknown subjects (e.g. bitcoin) must not match generic words such as "harga".
     # Require each query concept to exist among the filtered candidate texts.
     corpus_tokens = set()
+    candidate_tokens = {}
     for candidate in candidates.values():
-        corpus_tokens.update(tokenize(candidate["konten_teks"] + " " + candidate["divisi"]))
+        text_tokens = tokenize(candidate["konten_teks"] + " " + candidate["divisi"])
+        candidate_tokens[candidate["id"]] = text_tokens
+        corpus_tokens.update(text_tokens)
     subjects = [group for group in groups if not group <= INTENT_TERMS]
     required_groups = subjects or groups
     # Istilah yang tidak ada sama sekali di arsip tidak boleh mem-veto seluruh hasil:
@@ -373,6 +380,18 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
                       if not group & corpus_tokens and not looks_like_name(req.pertanyaan, group)]
     unknown_terms = sorted(term for group in unknown_groups for term in group)
     required_groups = [group for group in required_groups if group not in unknown_groups]
+    # Tangga terakhir: kalau tidak ada satu pun kandidat yang memuat semua konsep wajib
+    # (mis. "dresscode ketika hari h": arsip memakai "dc", dan "ketika" tidak pernah
+    # muncul di potongan yang sama), sisakan konsep paling spesifik dan sebutkan yang
+    # dilepas. Tanpa ini pertanyaan seperti itu berakhir tanpa jawaban.
+    relaxed_terms: list[str] = []
+    if len(required_groups) > 1 and candidates:
+        containing = [{candidate["id"] for candidate in candidates.values()
+                       if group & candidate_tokens[candidate["id"]]} for group in required_groups]
+        if not set.intersection(*containing):
+            rarest = min(required_groups, key=lambda group: min(vocabulary.get(term, 0) for term in group))
+            relaxed_terms = sorted(term for group in required_groups if group is not rarest for term in group)
+            required_groups = [rarest]
     missing_concepts = any(not group & corpus_tokens for group in required_groups)
     log_vocab_misses(settings, req.pertanyaan, unknown_terms, groups, corpus_tokens)
     for candidate in candidates.values():
@@ -380,7 +399,7 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
             candidate.update(coverage=1.0, score=candidate["rrf"])
             qualified.append(candidate)
             continue
-        tokens = tokenize(candidate["konten_teks"] + " " + candidate["divisi"])
+        tokens = candidate_tokens[candidate["id"]]
         coverage = sum(bool(group & tokens) for group in groups) / len(groups)
         subject_coverage = (sum(bool(group & tokens) for group in required_groups) / len(required_groups)
                             if required_groups else 1.0)
@@ -457,8 +476,12 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
     if unknown_terms and not warning:
         warning = ("Istilah " + ", ".join(f"'{term}'" for term in unknown_terms)
                    + " tidak ditemukan di arsip; jawaban ini disusun dari istilah lain yang cocok.")
+    elif relaxed_terms and not warning:
+        warning = ("Istilah " + ", ".join(f"'{term}'" for term in relaxed_terms)
+                   + " tidak muncul bersama istilah lain di arsip; hasil ini memakai istilah paling spesifik.")
     return selected, {"retrieval": strategy, "warning": warning,
                       "unknown_terms": unknown_terms, "keywordless": keywordless,
+                      "relaxed_terms": relaxed_terms,
                       "temporal_scope": "latest_implicit" if implicit_latest else "latest_explicit" if explicit_latest
                         else "specific_meeting" if specific_meeting else "all_meetings",
                       "as_of": as_of, "query_corrections": corrections,

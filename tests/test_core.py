@@ -485,6 +485,15 @@ class RealDatasetTests(unittest.TestCase):
         self.assertEqual(metadata["unknown_terms"], [])
         self.assertTrue(any(" dc " in " " + hit["konten_teks"].lower() + " " for hit in hits))
 
+    def test_filler_word_that_never_cooccurs_still_answers(self):
+        # "ketika" ada di arsip, tapi tidak pernah satu potongan dengan "dc"; syarat
+        # gabungan dulu membuat pertanyaan ini tidak terjawab.
+        hits, metadata = retrieve(self.repository, self.settings,
+                                  PertanyaanRequest(pertanyaan="apa dresscode ketika hari h?"))
+        self.assertTrue(hits)
+        self.assertEqual(metadata["relaxed_terms"], ["ketika"])
+        self.assertIn("ketika", metadata["warning"])
+
     def test_year_in_question_is_a_filter(self):
         hits, _ = retrieve(self.repository, self.settings, PertanyaanRequest(pertanyaan="perkembangan sponsor tahun 2025"))
         self.assertEqual(hits, [])

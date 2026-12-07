@@ -278,7 +278,11 @@ Tahap ini memakai aturan, bukan model AI khusus pemahaman intent. Normalisasi me
 
 Istilah yang ditulis terpisah digabung bila bentuk gabungannya dikenal, misalnya `dress code` menjadi `dresscode`. Kata yang juga anggota daftar sinonim atau nama divisi tidak lagi dibuang sebagai stopword, sehingga `perkembangan` tetap memicu konsep progres dan `acara` tetap dikenali sebagai kata kunci divisi.
 
-Istilah yang tidak ada sama sekali di kosakata arsip tidak lagi menggagalkan seluruh pencarian. Istilah tersebut dikeluarkan dari syarat wajib, tetap dipakai untuk pemeringkatan, dilaporkan pada metadata `unknown_terms`, dan disebut pada pesan jawaban agar pengguna tahu hasilnya bukan dari istilahnya. Nama diri yang ditulis dengan huruf besar tetap wajib cocok, sehingga jawaban tidak berpindah ke orang atau organisasi lain. Catatan istilah tersebut tersimpan di `data/vocab_misses.jsonl`; rangkumannya, termasuk usulan istilah arsip yang muncul di sekitar istilah yang sudah cocok, ditampilkan oleh:
+Istilah yang tidak ada sama sekali di kosakata arsip tidak lagi menggagalkan seluruh pencarian. Istilah tersebut dikeluarkan dari syarat wajib, tetap dipakai untuk pemeringkatan, dilaporkan pada metadata `unknown_terms`, dan disebut pada pesan jawaban agar pengguna tahu hasilnya bukan dari istilahnya. Nama diri yang ditulis dengan huruf besar tetap wajib cocok, sehingga jawaban tidak berpindah ke orang atau organisasi lain.
+
+Kata yang ada di arsip tetapi tidak pernah muncul bersama konsep lain, misalnya `ketika` pada `apa dresscode ketika hari h`, juga tidak lagi mematikan hasil. Sistem menyisakan konsep paling spesifik, melaporkan istilah yang dilepas pada metadata `relaxed_terms`, dan menyebutkannya pada pesan jawaban.
+
+Catatan istilah asing tersebut tersimpan di `data/vocab_misses.jsonl`; rangkumannya, termasuk usulan istilah arsip yang muncul di sekitar istilah yang sudah cocok, ditampilkan oleh:
 
 ```bash
 python vocab_misses.py
