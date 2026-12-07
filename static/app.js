@@ -1,6 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let apiKey = sessionStorage.getItem('campusorg-key') || '';
+// localStorage: sekali isi, tetap nempel walau tab ditutup. sessionStorage dibaca
+// lebih dulu hanya untuk menampung key yang tersimpan oleh versi sebelumnya.
+let apiKey = localStorage.getItem('campusorg-key') || sessionStorage.getItem('campusorg-key') || '';
 let history = [];
 let busy = false;
 let maxUploadMB = 25;
@@ -112,11 +114,16 @@ async function refresh() {
   }
 }
 
-$('save-key').addEventListener('click', () => {
+function saveKey() {
   apiKey = $('api-key').value.trim();
-  if (apiKey) sessionStorage.setItem('campusorg-key', apiKey);
-  else sessionStorage.removeItem('campusorg-key');
+  if (apiKey) { localStorage.setItem('campusorg-key', apiKey); sessionStorage.removeItem('campusorg-key'); }
+  else localStorage.removeItem('campusorg-key');
   refresh();
+}
+$('save-key').addEventListener('click', saveKey);
+// Enter di kolom key = tombol "Gunakan key", biar tidak diam saja.
+$('api-key').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); saveKey(); }
 });
 $('upload-toggle').addEventListener('click', () => {
   const show = $('upload-panel').hidden;
