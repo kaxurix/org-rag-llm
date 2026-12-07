@@ -6,6 +6,7 @@ import math
 import re
 import threading
 import unicodedata
+from datetime import datetime, timezone
 
 from config import Settings
 from database import Repository
@@ -58,6 +59,8 @@ ORDINALS = {"pertama": 1, "kedua": 2, "ketiga": 3, "keempat": 4, "kelima": 5,
             "keenam": 6, "ketujuh": 7, "kedelapan": 8, "kesembilan": 9, "kesepuluh": 10}
 STOPWORDS.update(ORDINALS)
 STOPWORDS.update({"vs", "versus", "sd"})
+# Nama diri ditulis dengan huruf besar di tengah kalimat; kata pertama kalimat dikecualikan.
+CAPITALIZED = re.compile(r"(?<!^)\b[A-Z][A-Za-z]*\b")
 MEETING_VALUE = r"(?:\d{1,3}|" + "|".join(ORDINALS) + r")\b"
 MEETING_PREFIX = r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?"
 MEETING_REFERENCE = re.compile(MEETING_PREFIX + "(?P<value>" + MEETING_VALUE + ")")
@@ -120,7 +123,18 @@ def query_groups(query: str) -> list[set[str]]:
         query += " tanggal"
     query = re.sub(r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?\d+", " ", query, flags=re.I)
     query = re.sub(r"\bdivisi\s+(?:" + "|".join(DIVISIONS) + r")\b", " ", query, flags=re.I)
-    tokens = sorted(t for t in tokenize(query) if t not in STOPWORDS and len(t) > 1 and not t.isdigit())
+    # Stopword yang juga anggota SYNONYMS atau nama divisi tetap membawa topik:
+    # "perkembangan" -> grup progres, "acara" -> kata kunci divisi Acara. Sebelum ini
+    # kata seperti itu dibuang lebih dulu sehingga grup sinonimnya tak pernah terpicu.
+    # Istilah yang ditulis terpisah oleh pengguna ("dress code") digabung bila bentuk
+    # gabungannya memang dikenal, lalu potongannya dibuang supaya tidak terhitung
+    # sebagai istilah asing palsu.
+    words = re.findall(r"[^\W_]+", query)
+    pairs = {left + right: (left, right) for left, right in zip(words, words[1:])
+             if left + right in SYNONYM_TERMS}
+    dropped = {part for parts in pairs.values() for part in parts}
+    tokens = sorted(t for t in tokenize(query) | set(pairs) if t not in dropped and len(t) > 1
+                    and not t.isdigit() and (t not in STOPWORDS or t in SYNONYM_TERMS or t in DIVISIONS))
     groups = []
     for token in tokens[:24]:
         if token.endswith("nya") and token[:-3] in SYNONYM_TERMS:
@@ -251,11 +265,34 @@ def comparison_question(query: str) -> bool:
                     and not re.search(r"\b(terbaru|terakhir|terkini)\b", query)))
 
 
+def looks_like_name(query: str, group: set[str]) -> bool:
+    """Nama diri tidak boleh dianggap istilah asing biasa; orangnya jangan diganti diam-diam."""
+    return bool({word.lower() for word in CAPITALIZED.findall(query)} & group)
+
+
+def log_vocab_misses(settings: Settings, query: str, terms: list[str], groups: list[set[str]],
+                     corpus_tokens: set[str]):
+    """Catat istilah yang tidak ada di kosakata arsip; dirangkum oleh vocab_misses.py."""
+    if not terms:
+        return
+    known = sorted({term for group in groups for term in group if term in corpus_tokens})[:12]
+    try:
+        path = settings.data_dir / "vocab_misses.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "query": query, "terms": terms, "matched": known}, ensure_ascii=False) + "\n")
+    except OSError:
+        logger.warning("Gagal menulis vocab_misses.jsonl", exc_info=True)
+
+
 def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest, semantic=None):
     groups = query_groups(req.pertanyaan)
-    overview = not groups and bool(re.search(r"\b(rangkum|rangkuman|ringkasan)\b", normalize_query(req.pertanyaan)))
-    if not groups and not overview:
-        return [], {"retrieval": "bm25", "warning": None}
+    # Semua kata isi bisa habis dimakan STOPWORDS ("bandingkan perkembangan acara pada
+    # semua rapat"). Dulu ini berhenti sebagai "bukti belum ditemukan"; sekarang sajikan
+    # potongan representatif per bagian dan katakan terus terang bahwa kata kuncinya habis.
+    keywordless = not groups
+    overview = keywordless
     conditions, parameters = build_filters(req)
     columns = "c.*,d.nama_file,d.tahun,d.meeting_number source_meeting_number"
     join = " FROM chunks c JOIN documents d ON d.id=c.document_id "
@@ -288,7 +325,8 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
                 " JOIN chunks_fts ON chunks_fts.rowid=c.id WHERE chunks_fts MATCH ?" + where +
                 " ORDER BY bm25_score, c.id LIMIT 120", [expression, *parameters]).fetchall()
         candidates = {row["id"]: {**dict(row), "rrf": 1 / (60 + rank)} for rank, row in enumerate(rows, 1)}
-        warning = None
+        warning = ("Pertanyaan ini tidak menyisakan kata kunci yang bisa dicari; yang "
+                   "ditampilkan potongan representatif per bagian dan divisi.") if keywordless else None
         semantic_failed = False
         strategy = "overview" if overview else "bm25"
         if semantic is not None and not overview:
@@ -326,7 +364,17 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
         corpus_tokens.update(tokenize(candidate["konten_teks"] + " " + candidate["divisi"]))
     subjects = [group for group in groups if not group <= INTENT_TERMS]
     required_groups = subjects or groups
+    # Istilah yang tidak ada sama sekali di arsip tidak boleh mem-veto seluruh hasil:
+    # notulen menulis "dc", pengguna menulis "dresscode". Istilah itu keluar dari syarat
+    # wajib, tetap dipakai untuk skor, dan dilaporkan sebagai unknown_terms supaya
+    # jawabannya jujur. Harga yang tetap dijaga: nama diri (huruf besar di tengah kalimat)
+    # wajib cocok, agar jawaban tidak berpindah ke orang atau organisasi lain.
+    unknown_groups = [group for group in required_groups
+                      if not group & corpus_tokens and not looks_like_name(req.pertanyaan, group)]
+    unknown_terms = sorted(term for group in unknown_groups for term in group)
+    required_groups = [group for group in required_groups if group not in unknown_groups]
     missing_concepts = any(not group & corpus_tokens for group in required_groups)
+    log_vocab_misses(settings, req.pertanyaan, unknown_terms, groups, corpus_tokens)
     for candidate in candidates.values():
         if overview:
             candidate.update(coverage=1.0, score=candidate["rrf"])
@@ -334,7 +382,8 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
             continue
         tokens = tokenize(candidate["konten_teks"] + " " + candidate["divisi"])
         coverage = sum(bool(group & tokens) for group in groups) / len(groups)
-        subject_coverage = sum(bool(group & tokens) for group in required_groups) / len(required_groups)
+        subject_coverage = (sum(bool(group & tokens) for group in required_groups) / len(required_groups)
+                            if required_groups else 1.0)
         minimum = 1.0 if len(required_groups) <= 2 else 0.6
         if (missing_concepts or subject_coverage < minimum) and candidate.get("semantic_score", 0) < 0.65:
             continue
@@ -405,7 +454,11 @@ def retrieve(repository: Repository, settings: Settings, req: PertanyaanRequest,
         if len(selected) >= req.top_k:
             break
         append(candidate)
+    if unknown_terms and not warning:
+        warning = ("Istilah " + ", ".join(f"'{term}'" for term in unknown_terms)
+                   + " tidak ditemukan di arsip; jawaban ini disusun dari istilah lain yang cocok.")
     return selected, {"retrieval": strategy, "warning": warning,
+                      "unknown_terms": unknown_terms, "keywordless": keywordless,
                       "temporal_scope": "latest_implicit" if implicit_latest else "latest_explicit" if explicit_latest
                         else "specific_meeting" if specific_meeting else "all_meetings",
                       "as_of": as_of, "query_corrections": corrections,

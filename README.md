@@ -272,8 +272,19 @@ Sinonim manual menghubungkan istilah berikut, antara lain:
 | Penanggung jawab | `jobdesk`, `tugas`, `pj`, `pic`, `mengurus`, `menangani` |
 | Pembicara | `pembicara`, `narasumber`, `speaker` |
 | Anggaran | `anggaran`, `rab`, `biaya`, `budget`, `dana` |
+| Dresscode | `dc`, `dresscode` |
 
 Tahap ini memakai aturan, bukan model AI khusus pemahaman intent. Normalisasi mencakup bahasa percakapan (`gimana`, `jelasin`, `bandingin`), frasa sopan, `penanggungjawab`, `ricebox`, serta akhiran `-nya` pada istilah domain. Typo satu edit, termasuk huruf tertukar bersebelahan, dapat diperluas ke istilah domain yang tidak ambigu. Nama orang dan organisasi tidak dikoreksi secara fuzzy. Koreksi terlihat pada metadata `query_corrections`.
+
+Istilah yang ditulis terpisah digabung bila bentuk gabungannya dikenal, misalnya `dress code` menjadi `dresscode`. Kata yang juga anggota daftar sinonim atau nama divisi tidak lagi dibuang sebagai stopword, sehingga `perkembangan` tetap memicu konsep progres dan `acara` tetap dikenali sebagai kata kunci divisi.
+
+Istilah yang tidak ada sama sekali di kosakata arsip tidak lagi menggagalkan seluruh pencarian. Istilah tersebut dikeluarkan dari syarat wajib, tetap dipakai untuk pemeringkatan, dilaporkan pada metadata `unknown_terms`, dan disebut pada pesan jawaban agar pengguna tahu hasilnya bukan dari istilahnya. Nama diri yang ditulis dengan huruf besar tetap wajib cocok, sehingga jawaban tidak berpindah ke orang atau organisasi lain. Catatan istilah tersebut tersimpan di `data/vocab_misses.jsonl`; rangkumannya, termasuk usulan istilah arsip yang muncul di sekitar istilah yang sudah cocok, ditampilkan oleh:
+
+```bash
+python vocab_misses.py
+```
+
+Pertanyaan yang seluruh kata isinya tersaring sebagai stopword, misalnya `bandingkan semua rapat`, memakai strategi `overview` dan menandainya lewat metadata `keywordless` serta pesan pada jawaban.
 
 ### 8.3 Filter dan waktu
 

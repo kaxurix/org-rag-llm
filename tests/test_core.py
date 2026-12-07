@@ -462,9 +462,28 @@ class RealDatasetTests(unittest.TestCase):
         self.assertTrue(hits)
         self.assertTrue(all(h["divisi"] == "Sekbend" for h in hits))
 
-    def test_unknown_subject_does_not_match_generic_price(self):
-        hits, _ = retrieve(self.repository, self.settings, PertanyaanRequest(pertanyaan="Berapa harga bitcoin hari ini?"))
-        self.assertEqual(hits, [])
+    def test_unknown_subject_is_labeled_instead_of_vetoing_everything(self):
+        # Perilaku berubah: istilah asing tidak lagi menggagalkan seluruh pencarian,
+        # tetapi wajib dilaporkan dan tidak boleh tampak seolah arsip membahasnya.
+        hits, metadata = retrieve(self.repository, self.settings,
+                                  PertanyaanRequest(pertanyaan="Berapa harga bitcoin hari ini?"))
+        self.assertEqual(metadata["unknown_terms"], ["bitcoin"])
+        self.assertIn("bitcoin", metadata["warning"])
+        self.assertFalse(any("bitcoin" in hit["konten_teks"].lower() for hit in hits))
+
+    def test_keywordless_question_falls_back_to_overview(self):
+        hits, metadata = retrieve(self.repository, self.settings,
+                                  PertanyaanRequest(pertanyaan="Bandingkan semua rapat."))
+        self.assertTrue(hits)
+        self.assertTrue(metadata["keywordless"])
+        self.assertEqual(metadata["retrieval"], "overview")
+
+    def test_spaced_synonym_is_joined(self):
+        hits, metadata = retrieve(self.repository, self.settings,
+                                  PertanyaanRequest(pertanyaan="dress code panitia hari H"))
+        self.assertTrue(hits)
+        self.assertEqual(metadata["unknown_terms"], [])
+        self.assertTrue(any(" dc " in " " + hit["konten_teks"].lower() + " " for hit in hits))
 
     def test_year_in_question_is_a_filter(self):
         hits, _ = retrieve(self.repository, self.settings, PertanyaanRequest(pertanyaan="perkembangan sponsor tahun 2025"))
