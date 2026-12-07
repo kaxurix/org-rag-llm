@@ -17,7 +17,7 @@ from models import PertanyaanRequest
 
 class GeminiTests(unittest.TestCase):
     def setUp(self):
-        self.settings = replace(Settings(), answer_mode="auto",
+        self.settings = replace(Settings(), llm_provider="gemini", answer_mode="auto",
                                 gemini_api_key="test-secret", gemini_model="gemini-3.8-flash")
         self.req = PertanyaanRequest(pertanyaan="Jelaskan informasi pembicara.")
         self.sources = [{"id": "S1", "file": "notula.pdf", "halaman": 1,

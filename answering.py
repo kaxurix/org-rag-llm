@@ -64,6 +64,21 @@ class GenerationUnavailable(RuntimeError):
         self.reason = reason
 
 
+PROVIDER_LABELS = {"gemini": "Gemini", "openai": "AI"}
+
+
+def provider_label(settings: Settings) -> str:
+    return PROVIDER_LABELS[settings.provider]
+
+
+def json_payload(response: httpx.Response) -> dict:
+    """Some gateways (9router) append an SSE `data: [DONE]` sentinel to non-stream replies."""
+    try:
+        return response.json()
+    except ValueError:
+        return json.JSONDecoder().raw_decode(response.text.lstrip())[0]
+
+
 def evidence_excerpt(text: str, query: str, limit: int) -> str:
     """A contiguous source excerpt; the complete quotation remains in API references."""
     if len(text) <= limit:
@@ -97,7 +112,7 @@ def evidence_excerpt(text: str, query: str, limit: int) -> str:
 def generation_context(settings: Settings, req: PertanyaanRequest, sources: list[dict]):
     history = [{"role": message.role, "content": message.content[:600]} for message in req.history[-2:]]
     # Conservative application budget, independent of the provider's maximum window.
-    available = (16384 - settings.gemini_max_tokens - 850) * 2 - len(req.pertanyaan)
+    available = (16384 - settings.generation_max_tokens - 850) * 2 - len(req.pertanyaan)
     while history and available - sum(len(message["content"]) for message in history) < 300:
         history.pop(0)
     budget = available - sum(len(message["content"]) for message in history)
@@ -200,26 +215,29 @@ async def answer_question(settings: Settings, client: httpx.AsyncClient, req: Pe
     fallback = extractive_answer(sources, req)
     if settings.answer_mode == "extractive":
         return fallback, {"answer_mode": "extractive", "model_llm": None, "warning": None}
+    label = provider_label(settings)
     try:
         # The deadline covers the complete provider request, response and parsing.
-        async with asyncio.timeout(settings.gemini_timeout):
+        async with asyncio.timeout(settings.generation_timeout):
+            if settings.provider == "openai":
+                return await generate_openai_answer(settings, client, req, sources, started)
             return await generate_gemini_answer(settings, client, req, sources, started)
     except (TimeoutError, httpx.TimeoutException) as exc:
         reason = "llm_timeout"
-        warning = f"Gemini melewati batas {settings.gemini_timeout:g} detik."
+        warning = f"{label} melewati batas {settings.generation_timeout:g} detik."
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, GenerationUnavailable) as exc:
         reason = exc.reason if isinstance(exc, GenerationUnavailable) else "invalid_response" if isinstance(
             exc, (ValueError, KeyError, TypeError, AttributeError)) else "llm_unavailable"
         if isinstance(exc, GenerationUnavailable):
             warning = str(exc)
         elif isinstance(exc, httpx.HTTPStatusError):
-            warning = f"Gemini mengalami gangguan (HTTP {exc.response.status_code})."
+            warning = f"{label} mengalami gangguan (HTTP {exc.response.status_code})."
         elif isinstance(exc, httpx.RequestError):
-            warning = "Koneksi ke Gemini gagal. Coba kembali setelah memeriksa jaringan."
+            warning = f"Koneksi ke {label} gagal. Coba kembali setelah memeriksa jaringan."
         else:
-            warning = "Format jawaban Gemini tidak valid. Coba kembali."
+            warning = f"Format jawaban {label} tidak valid. Coba kembali."
     logger.info("Generasi tidak tersedia: %s; %s", reason, warning)
-    if settings.answer_mode == "gemini":
+    if settings.answer_mode in {"gemini", "openai"}:
         raise GenerationUnavailable(warning, reason)
     warning += " Kutipan sumber ditampilkan."
     return fallback, {"answer_mode": "extractive", "model_llm": None, "warning": warning,
@@ -282,3 +300,46 @@ async def generate_gemini_answer(settings: Settings, client: httpx.AsyncClient, 
         "context_source_count": len(context), "context_chars": sum(len(source["teks"]) for source in context),
         "context_source_ids": [source["id"] for source in context],
         "llm_prompt_tokens": usage.get("total_input_tokens"), "llm_output_tokens": usage.get("total_output_tokens")}
+
+
+async def generate_openai_answer(settings: Settings, client: httpx.AsyncClient, req: PertanyaanRequest,
+                                 sources: list[dict], started: float):
+    """Any OpenAI-compatible /chat/completions endpoint (OpenAI, 9router, vLLM, LM Studio)."""
+    if not settings.openai_api_key.strip():
+        raise GenerationUnavailable("API key provider OpenAI-compatible belum diisi.", "api_key_missing")
+    context, history = generation_context(settings, req, sources)
+    valid = {source["id"] for source in context}
+    schema = GeneratedAnswer.model_json_schema()
+    schema["$defs"]["GeneratedParagraph"]["properties"]["sumber"]["items"]["enum"] = sorted(valid)
+    response = await client.post(settings.openai_base_url + "/chat/completions", headers={
+        "Authorization": "Bearer " + settings.openai_api_key}, json={
+        "model": settings.openai_model, "temperature": 0, "max_tokens": settings.openai_max_tokens,
+        "messages": [{"role": "system", "content": system_instruction(settings, req)},
+            {"role": "user", "content": json.dumps({"SUMBER": context,
+                "riwayat_tidak_terverifikasi": history, "pertanyaan": req.pertanyaan}, ensure_ascii=False)}],
+        "response_format": {"type": "json_schema", "json_schema": {
+            "name": "jawaban_arsip", "strict": True, "schema": schema}},
+    }, timeout=settings.openai_timeout)
+    errors = {
+        400: ("Permintaan provider OpenAI-compatible ditolak; periksa konfigurasi model.", "invalid_request"),
+        401: ("API key provider tidak valid.", "api_key_invalid"),
+        403: ("Akses provider ditolak; periksa API key dan izin.", "api_key_invalid"),
+        404: ("Model atau endpoint provider tidak tersedia.", "model_missing"),
+        429: ("Kuota provider sedang habis; coba lagi nanti.", "rate_limited"),
+    }
+    if response.status_code in errors:
+        raise GenerationUnavailable(*errors[response.status_code])
+    response.raise_for_status()
+    result = json_payload(response)
+    choices = result.get("choices") or []
+    if not choices:
+        raise GenerationUnavailable("Provider belum menghasilkan jawaban lengkap.", "invalid_response")
+    payload = GeneratedAnswer.model_validate_json(choices[0]["message"]["content"])
+    answer = render_generated_answer(payload, valid)
+    usage = result.get("usage") or {}
+    return answer, {"answer_mode": "openai", "provider": "openai",
+        "model_llm": result.get("model") or settings.openai_model, "warning": None,
+        "fallback_reason": None, "llm_duration_ms": round((time.perf_counter() - started) * 1000),
+        "context_source_count": len(context), "context_chars": sum(len(source["teks"]) for source in context),
+        "context_source_ids": [source["id"] for source in context],
+        "llm_prompt_tokens": usage.get("prompt_tokens"), "llm_output_tokens": usage.get("completion_tokens")}

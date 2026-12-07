@@ -193,7 +193,7 @@ class ExpandedDatasetTests(unittest.TestCase):
 
 class ContextSelectionTests(unittest.TestCase):
     def setUp(self):
-        self.settings = replace(Settings(), answer_mode="auto")
+        self.settings = replace(Settings(), llm_provider="gemini", answer_mode="auto")
 
     def source(self, number, meeting=4, text="Sponsor telah mengirim proposal."):
         return {"id": f"S{number}", "halaman": number, "divisi": "Usdan", "rapat_ke": meeting,
@@ -253,7 +253,7 @@ class ContextSelectionTests(unittest.TestCase):
 class ConcurrentCloudTests(unittest.TestCase):
     def test_two_concurrent_cloud_requests_both_receive_generated_answers(self):
         with tempfile.TemporaryDirectory() as directory:
-            settings = replace(Settings(), data_dir=Path(directory), auto_import=False, api_key="",
+            settings = replace(Settings(), llm_provider="gemini", data_dir=Path(directory), auto_import=False, api_key="",
                                gemini_api_key="test-secret", answer_mode="auto",
                                semantic_search=False, generation_concurrency=0)
             repo = Repository(settings.db_path)

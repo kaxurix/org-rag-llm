@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from answering import GEMINI_API, GenerationUnavailable, answer_question, explicit_role_answer, extractive_answer
+from answering import GEMINI_API, GenerationUnavailable, answer_question, explicit_role_answer, extractive_answer, json_payload
 from config import ROOT, Settings
 from database import Repository
 from ingestion import InvalidPDF, import_datasets, ingest_pdf
@@ -38,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
 
     app = FastAPI(title="CampusOrg — Asisten Arsip Organisasi Berbasis RAG", version="2.1.0", lifespan=lifespan,
-                  description="Pencarian dan tanya jawab arsip notulen organisasi berbasis RAG dengan rujukan halaman dan AI Gemini.")
+                  description="Pencarian dan tanya jawab arsip notulen organisasi berbasis RAG dengan rujukan halaman dan AI Gemini atau provider OpenAI-compatible.")
     app.state.repository = repository
     app.state.settings = settings
 
@@ -92,17 +92,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/status", dependencies=protected)
     async def status(request: Request):
         stats = await run_in_threadpool(repository.stats)
-        configured = bool(settings.gemini_api_key.strip())
-        ai = {"provider": "gemini", "model": settings.gemini_model, "configured": configured,
+        provider = settings.provider
+        key = settings.gemini_api_key if provider == "gemini" else settings.openai_api_key
+        model = settings.gemini_model if provider == "gemini" else settings.openai_model
+        configured = bool(key.strip())
+        ai = {"provider": provider, "model": model, "configured": configured,
               "available": False, "model_ready": False, "error": "api_key_missing" if not configured else None}
         if configured and settings.answer_mode != "extractive":
+            url = GEMINI_API + "/models/" + model if provider == "gemini" else settings.openai_base_url + "/models"
+            headers = {"x-goog-api-key": key} if provider == "gemini" else {"Authorization": "Bearer " + key}
             try:
-                response = await request.app.state.http_client.get(
-                    GEMINI_API + "/models/" + settings.gemini_model,
-                    headers={"x-goog-api-key": settings.gemini_api_key}, timeout=3)
+                response = await request.app.state.http_client.get(url, headers=headers, timeout=3)
                 response.raise_for_status()
-                ai.update(available=True, model_ready=True)
-            except httpx.HTTPError:
+                if provider == "gemini":
+                    ai.update(available=True, model_ready=True)
+                else:
+                    listed = {item.get("id") for item in (json_payload(response).get("data") or [])}
+                    ai.update(available=True, model_ready=model in listed)
+            except (httpx.HTTPError, ValueError, TypeError, AttributeError):
                 ai["error"] = "provider_unavailable"
         errors = [{"file": r["file"], "error": r["error"]} for r in request.app.state.import_results if "error" in r]
         warnings = [{"file": r["file"], "warning": r["warning"]} for r in request.app.state.import_results if r.get("warning")]
@@ -168,7 +175,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 try:
                     await asyncio.wait_for(request.app.state.generation_slots.acquire(), timeout=0.1)
                 except TimeoutError:
-                    if settings.answer_mode == "gemini":
+                    if settings.answer_mode in {"gemini", "openai"}:
                         raise HTTPException(503, "AI sedang memproses pertanyaan lain. Coba kembali sebentar lagi.")
                     answer = extractive_answer(sources, retrieval_req)
                     generation_metadata = {"answer_mode": "extractive", "model_llm": None,
