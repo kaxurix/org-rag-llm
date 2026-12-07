@@ -1,0 +1,52 @@
+CAMPUSORG — CATATAN PEMBICARA
+15 slide utama + 1 slide referensi
+Target: sekitar 12–14 menit
+Sumber: laporan/laporan-revisi.docx, verifikasi sampai 6 Desember 2026.
+
+SLIDE 01 — CampusOrg
+Durasi: 35 detik. Perkenalkan CampusOrg sebagai prototipe asisten arsip organisasi berbasis Retrieval-Augmented Generation. Notulen Soedirman Technophoria 2026 dipakai sebagai dataset contoh. Presentasi mengikuti laporan revisi dengan batas verifikasi 6 Desember 2026. Tekankan alur mencari bukti sebelum menyusun jawaban dan menyediakan jalan untuk memeriksa sumber.
+
+SLIDE 02 — Informasi tersimpan, tetapi sulit ditemukan kembali.
+Durasi: 50 detik. Latar belakangnya adalah akses ulang terhadap pengetahuan organisasi. Dokumen yang tersusun rapi masih memerlukan penelusuran manual. Contohnya siapa penanggung jawab pembicara pada rapat tertentu atau bagaimana sponsor berkembang sejak rapat pertama. Informasi tidak cukup ditemukan berdasarkan kata yang sama karena waktu dan konteks rapat dapat mengubah maknanya. Manfaat penghematan waktu belum diukur dalam proyek ini.
+
+SLIDE 03 — Menjawab pertanyaan dengan bukti dari arsip.
+Durasi: 45 detik. Tujuan proyek adalah menghasilkan aplikasi yang dapat dijalankan dan diperiksa, dengan tiga kemampuan inti: pengolahan dokumen, pencarian sesuai lingkup, dan keluaran yang dapat ditelusuri. Fokusnya PDF yang memiliki teks yang dapat diekstraksi. Pencarian utama memakai BM25 pada SQLite FTS5. Gemini membentuk jawaban berdasarkan sumber terpilih. Tidak ada pelatihan ulang model. Penghematan waktu dan kepuasan pengguna masih merupakan manfaat yang diharapkan.
+
+SLIDE 04 — Literatur membentuk tiga keputusan desain.
+Durasi: 50 detik. Kajian laporan memuat 20 artikel jurnal terbitan 2023 sampai 2026. Untuk presentasi, sintesisnya dibatasi pada tiga hal: kebutuhan manajemen pengetahuan, pemilihan konteks RAG, dan penilaian keandalan. Literatur menjadi landasan desain, bukan bukti bahwa manfaat organisasi sudah tercapai. Rancangan awal mempertimbangkan graf, tetapi sistem aktif belum membentuk entitas dan relasi pengetahuan. Relasi dokumen dengan potongan dalam database tidak menjadikannya GraphRAG. Referensi pilihan tersedia pada slide terakhir dan daftar lengkap terdapat dalam laporan.
+
+SLIDE 05 — Dua korpus untuk dua kebutuhan pengujian.
+Durasi: 55 detik. Angka dataset perlu dibedakan dengan jelas. Evaluasi regresi retrieval memakai empat PDF, 57 halaman, dan 131 potongan agar hasil dapat dibandingkan secara konsisten. Uji HTTP serta dua pertanyaan Gemini nyata memakai lima PDF, 76 halaman. Rapat kelima berlangsung pada 28 Oktober 2026. Dua PDF awal telah diperbaiki agar bagian rapat tambahan tidak tercampur. Statistik database aplikasi yang memuat lebih banyak dokumen tidak boleh digabung ke metrik evaluasi empat PDF.
+
+SLIDE 06 — PDF menjadi bukti, lalu menjadi konteks jawaban.
+Durasi: 55 detik. Jelaskan dua fase. Saat ingestion, PDF divalidasi, diekstraksi, dipotong, dan disimpan bersama metadata. Saat pengguna bertanya, sistem mengambil bukti dari indeks FTS5 menggunakan BM25 dan filter. Sumber terpilih masuk ke konteks Gemini, bukan PDF lengkap. Jawaban dan kartu sumber dikirim kembali ke antarmuka. Jalur kutipan menggunakan bukti retrieval tanpa generasi. SQLite merupakan penyimpanan aktif; pencarian vektor bersifat opsional dan tidak aktif pada evaluasi utama.
+
+SLIDE 07 — Potongan kecil, konteks sumber tetap terjaga.
+Durasi: 50 detik. PDF diperiksa sebelum diproses. SHA-256 mendeteksi isi berkas yang identik meskipun namanya berbeda. PyMuPDF mengekstraksi teks per halaman, lalu normalisasi dan pengenalan heading menambahkan metadata divisi serta rapat. Potongan maksimal 1.200 karakter dengan overlap 180 karakter tidak digabung lintas halaman atau bagian yang dikenali. Parameter ini berbasis karakter, bukan jumlah token atau semantic chunking. OCR belum tersedia, sehingga PDF pindaian tanpa lapisan teks belum didukung.
+
+SLIDE 08 — Kata kunci diperkaya, lingkup rapat dipertahankan.
+Durasi: 55 detik. Pertanyaan dinormalisasi dan diperkaya menggunakan istilah domain. BM25 mengambil kandidat, lalu aturan cakupan konsep dan metadata membantu menentukan peringkat. Skor merupakan nilai pengurutan internal, bukan probabilitas benar. Sistem memahami daftar seperti rapat satu dan empat serta rentang rapat satu sampai lima. Permintaan terbaru mengikuti tanggal rapat terakhir dalam filter aktif. Untuk perbandingan, pemilihan bukti mengutamakan keterwakilan beberapa rapat. Jika tidak ada bukti pada lingkup yang diminta, sistem tidak diam-diam berpindah ke rapat lama.
+
+SLIDE 09 — Keluaran menjelaskan asal jawabannya.
+Durasi: 55 detik. Tiga nilai konfigurasi mempunyai perilaku berbeda. Auto mencoba jawaban langsung untuk peran eksplisit atau memanggil Gemini, lalu beralih ke kutipan jika generasi gagal. Extractive selalu menampilkan kutipan tanpa generasi. Gemini mewajibkan model jika bukti tersedia; kegagalan mengembalikan kesalahan layanan. Tanpa bukti, semua mode dapat menghasilkan no_evidence tanpa memanggil model. Pydantic memvalidasi struktur dan server memeriksa apakah ID sumber benar-benar ada dalam konteks. Pemeriksaan tersebut belum memastikan setiap klaim didukung secara semantik.
+
+SLIDE 10 — Pertanyaan, jawaban, dan sumber dalam satu alur.
+Durasi: 45 detik. Tunjukkan bahwa fitur tersedia dalam antarmuka desktop dan ponsel: daftar dokumen, unggahan, filter, kolom pertanyaan, jawaban, dan kartu sumber. Gambar berasal dari laporan revisi. Key cloud memang dinonaktifkan pada proses uji browser, sehingga banner kesiapan Gemini tidak menunjukkan kegagalan konfigurasi utama. Uji browser memeriksa fungsi dan overflow, belum mengukur kegunaan atau kepuasan pengguna. Jawaban langsung atau kutipan pada UI juga tidak boleh dijadikan bukti kualitas model Gemini.
+
+SLIDE 11 — “Bandingkan perkembangan sponsor rapat ke-1–5.”
+Durasi: 65 detik. Ini adalah ringkasan presentasi dari contoh keluaran Gemini yang tersimpan, bukan demonstrasi live baru. Rapat pertama membahas persiapan database dan template; rapat kedua proposal dan MoU; rapat ketiga tindak lanjut serta voucher; rapat keempat pengajuan lanjutan; rapat kelima sponsor yang diperoleh. Setiap rapat memiliki sitasi ke dokumen masing-masing. Nomor S1 bukan berarti rapat satu: ID lokal S1 pada respons ini justru merujuk rapat lima. Uji memeriksa keabsahan ID dan keterwakilan rapat, belum penilaian independen terhadap setiap klaim.
+
+SLIDE 12 — Fungsi dan retrieval lulus pada skenario yang diuji.
+Durasi: 60 detik. Sebanyak 98 tes otomatis lulus: 63 tes inti, 12 tes Gemini, dan 23 tes peningkatan. Respons Gemini pada unittest disimulasikan. Evaluator retrieval menjalankan 55 kasus pada empat PDF, terdiri dari 40 positif dan 15 negatif. Seluruhnya memenuhi kriteria bukti dan filter yang ditetapkan. Hasil ini bukan akurasi AI seratus persen karena evaluator tidak menilai seluruh kalimat jawaban dan pertanyaan berasal dari regression suite pengembang. MRR@8 sebesar 1,0 hanya dihitung pada tujuh acuan substring; detailnya dapat dijelaskan saat diskusi.
+
+SLIDE 13 — Dua pertanyaan berhasil tanpa fallback.
+Durasi: 55 detik. Dua pertanyaan dijalankan menggunakan server HTTP dan Gemini nyata. Fakta peran memerlukan 27 milidetik retrieval dan 938 milidetik generasi, total 965 milidetik. Perbandingan memerlukan 30 milidetik retrieval dan 2.028 milidetik generasi, total 2.058 milidetik. Keduanya berlabel gemini tanpa fallback. Perbandingan memuat paragraf untuk semua lima rapat. Angka waktu merupakan satu pengamatan per pertanyaan, bukan benchmark terkontrol. Pertanyaan negatif tentang harga bitcoin menghasilkan no_evidence tanpa generasi. Contoh ini menunjukkan jalur layanan bekerja, belum membuktikan ketepatan semua jawaban.
+
+SLIDE 14 — Perluas evaluasi sebelum memperluas penerapan.
+Durasi: 55 detik. Keterbatasan paling mendasar adalah evaluasi pada satu kegiatan dan belum adanya penilai independen. Parser, sinonim, dan aturan domain belum membuktikan generalisasi lintas organisasi. OCR, pemeriksaan entailment, studi kegunaan, pembandingan metode, dan uji beban belum dilakukan. Prioritaskan protokol evaluasi yang sama sebelum menambah metode. Penggunaan Gemini mengirim pertanyaan dan potongan sumber ke penyedia sehingga izin pemilik notulen tetap diperlukan. Mode extractive tidak memanggil generasi. Graf dapat dipertimbangkan kemudian jika kebutuhan relasional terbukti.
+
+SLIDE 15 — Arsip dapat ditelusuri, jawaban dapat diperiksa.
+Durasi: 35 detik. Simpulkan bahwa alur utama telah diimplementasikan dan diverifikasi pada skenario yang dicatat. Tiga capaian utamanya adalah pemrosesan arsip, pencarian sesuai rapat, serta jawaban atau kutipan yang terhubung ke sumber. Bukti fungsi belum cukup untuk menyimpulkan mutu AI secara menyeluruh atau dampak pada pekerjaan organisasi. Prioritas berikutnya adalah evaluasi jawaban dan pengguna yang lebih luas. Akhiri dengan mengundang pertanyaan. Total target untuk slide 1–15 sekitar 12 sampai 14 menit.
+
+SLIDE 16 — Landasan konsep dan evaluasi.
+Slide cadangan, tidak termasuk durasi presentasi utama. Referensi disalin dari laporan revisi, bukan hasil penelusuran pustaka baru. Daftar lengkap 20 artikel terdapat pada Bab 6. Untuk membahas dasar evaluasi, arahkan ke Chang dkk. [18] dan Knollmeyer dkk. [20]. Identitas proyek dalam laporan adalah https://github.com/kaxurix/org-rag-llm; hasil yang dipresentasikan mengacu pada snapshot workspace lokal per 6 Desember 2026, sehingga isi repositori publik belum tentu identik.

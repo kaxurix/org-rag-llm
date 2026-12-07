@@ -1,0 +1,1085 @@
+{
+  "metrics": {
+    "passed": 55,
+    "total": 55,
+    "dataset": {
+      "total_documents": 4,
+      "total_pages": 57,
+      "total_chunks": 131,
+      "divisi": [
+        "ATP",
+        "Acara",
+        "Humas",
+        "Keamanan",
+        "Konsumsi",
+        "PDD",
+        "Sekbend",
+        "Umum",
+        "Usdan"
+      ]
+    },
+    "retrieval_p50_ms": 10.944,
+    "retrieval_p95_ms": 19.16,
+    "ranked_cases": 7,
+    "evidence_mrr_at_8": 1.0,
+    "negative_cases": 15,
+    "false_positives": 0
+  },
+  "results": [
+    {
+      "query": "Siapa penanggung jawab pembicara pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 23.16,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penanggung jawab medpart pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 13.094,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 7,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa kendala divisi ATP pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 8.281,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 2,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa vendor cocard dan lanyard pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.819,
+      "evidence_rank": null,
+      "result_count": 1,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 4,
+        "qualified_count": 1,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa vendor proyektor dan HT pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 9.876,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 6,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Kapan rapat ke-4 dilaksanakan?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 16.53,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 10,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Kapan rapat ke-1 dilaksanakan?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 17.485,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 11,
+        "qualified_count": 11,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa progress Sekbend pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 8.946,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 2,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Berapa harga rice box konsumsi pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 10.944,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa perkembangan sponsor terbaru?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 10.767,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_explicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Bandingkan perkembangan sponsorship pada semua rapat.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 17.596,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 20,
+        "qualified_count": 20,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa rencana divisi Usdan pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.649,
+      "evidence_rank": null,
+      "result_count": 1,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 1,
+        "qualified_count": 1,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa presiden Indonesia?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.462,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_implicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Berapa harga bitcoin hari ini?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 10.719,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 17,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa resep nasi goreng?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 6.582,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 2,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa pembahasan sponsor pada rapat ke-9?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 5.317,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa perkembangan sponsor tahun 2025?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.125,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa yang akan menjadi juri?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 16.832,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_implicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 11,
+        "qualified_count": 11,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa yang menjadi juri pada rapat ke-1?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 13.83,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 9,
+        "qualified_count": 9,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa saja juri pada semua rapat?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 28.025,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 35,
+        "qualified_count": 35,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penanggung jawab pembicara pada rapat ke-4? Mohon infonya.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 14.685,
+      "evidence_rank": 1,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Boleh minta info siapa PIC narasumber rapat keempat? Terima kasih.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 18.071,
+      "evidence_rank": 1,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Tolong jelasin siapa penanggungjawab pembicara di rapat ke-4 dong",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 19.003,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa pj pembicaranya pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 17.819,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penanggung jawab pembicra pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 16.364,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {
+          "pembicra": "pembicara"
+        },
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penanggung jawab pembciara pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 16.643,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {
+          "pembciara": "pembicara"
+        },
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa vendor proyektor dan HT pada rapat kedua? Mohon informasinya.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 8.868,
+      "evidence_rank": 1,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 6,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penyedia sewa proyektor dan HT pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 12.656,
+      "evidence_rank": 1,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 6,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Vendor proyektornya dan HT di rapat ke-2 apa ya?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 11.721,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {
+          "proyektornya": "proyektor"
+        },
+        "candidate_count": 6,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa vendor proyektro dan HT pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 13.15,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {
+          "proyektro": "proyektor"
+        },
+        "candidate_count": 6,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Gimana perkembangan sponsor terbaru?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 17.85,
+      "evidence_rank": 1,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_explicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Ada update soal sponsor terbaru?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 16.61,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_explicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 14,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Bagaimana progres sponsro terbaru?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 13.344,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_explicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {
+          "sponsro": "sponsor"
+        },
+        "candidate_count": 14,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa kabar sponsorship terkini?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 11.46,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_explicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Bagaimana perkembangan sponsornya pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 10.052,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Tolong bandingin perkembangan sponsor dari semua rapat",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 19.16,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 20,
+        "qualified_count": 20,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa aja hambatan divisi ATP di rapat kedua?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.94,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 2,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Gimana kendalanya divisi ATP pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.774,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 2,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Berapa harga rice box konsumsi pada rapat ke-4? Mohon rinciannya.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.882,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Berapa harga ricebox konsumsi pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.274,
+      "evidence_rank": null,
+      "result_count": 2,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 2,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Kapan rapat keempat berlangsung?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 12.237,
+      "evidence_rank": 1,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 10,
+        "qualified_count": 10,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Tanggal rapat pertama kapan ya?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 15.559,
+      "evidence_rank": null,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 11,
+        "qualified_count": 11,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa aja juri yang udah fix di rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 17.317,
+      "evidence_rank": 1,
+      "result_count": 8,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 18,
+        "qualified_count": 11,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Mohon info penanggung jawab medpart pada rapat ke-4 dong",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 12.438,
+      "evidence_rank": null,
+      "result_count": 5,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 7,
+        "qualified_count": 5,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Jelaskan progres sekben pada rapat ke-4",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 10.065,
+      "evidence_rank": null,
+      "result_count": 1,
+      "negative": false,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 1,
+        "qualified_count": 1,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Mohon info harga bitcoin pada rapat ke-4",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 12.012,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 6,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa vendor bitcoin pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 8.074,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 4,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Berapa harga ethereum konsumsi pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.576,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penanggung jawab pembicara pada rapat ke-99? Mohon infonya.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.769,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Ada update soal sponsor terbaru tahun 2025?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 6.923,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_explicit",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa vendor proyektor dan bitcoin pada rapat ke-2?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 8.257,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 6,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa penanggung jawab pembicara Elon Musk pada rapat ke-4?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 9.725,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Apa kabar cuaca besok?",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 7.715,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 5,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Tolong jelasin resep rendang dong",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 6.054,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    },
+    {
+      "query": "Siapa presiden Amerika? Mohon informasinya.",
+      "passed": true,
+      "failures": [],
+      "retrieval_ms": 8.068,
+      "evidence_rank": null,
+      "result_count": 0,
+      "negative": true,
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "latest_implicit",
+        "as_of": "2026-10-07",
+        "query_corrections": {},
+        "candidate_count": 0,
+        "qualified_count": 0,
+        "semantic_fallback": false
+      }
+    }
+  ]
+}

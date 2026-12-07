@@ -72,13 +72,13 @@ async function refresh() {
     $('stat-chunks').textContent = status.total_chunks;
     maxUploadMB = status.max_upload_mb;
     $('upload-limit').textContent = `(maks. ${maxUploadMB} MB/berkas)`;
-    const ai = status.ai || {provider:'ollama', model_ready:status.ollama.model_ready};
+    const ai = status.ai;
     const aiReady = status.answer_mode !== 'extractive' && ai.model_ready;
-    const aiLabel = ai.provider === 'gemini' ? `Gemini online (${ai.model})` : 'AI lokal';
+    const aiLabel = `Gemini online (${ai.model})`;
     $('service-status').textContent = aiReady ? `Arsip siap · ${aiLabel} terhubung` : 'Arsip siap · Kutipan sumber tersedia';
     $('mode-label').textContent = aiReady ? 'AI + SUMBER ARSIP' : 'KUTIPAN SUMBER';
-    if (ai.provider === 'gemini' && !ai.configured && status.answer_mode !== 'extractive') message('Gemini belum aktif. Isi GEMINI_API_KEY pada .env lalu restart server; kutipan arsip tetap tersedia.');
-    else if (['ollama', 'gemini'].includes(status.answer_mode) && !aiReady) message('Layanan AI belum siap. Periksa koneksi dan konfigurasi layanan AI.', true);
+    if (!ai.configured && status.answer_mode !== 'extractive') message('Gemini belum aktif. Isi GEMINI_API_KEY pada .env lalu restart server; kutipan arsip tetap tersedia.');
+    else if (status.answer_mode === 'gemini' && !aiReady) message('Layanan AI belum siap. Periksa koneksi dan konfigurasi layanan AI.', true);
     else if (status.import_errors.length) message('Ada dataset yang gagal diimpor: ' + status.import_errors.map(e => e.file + ': ' + e.error).join('; '), true);
     else if (status.import_warnings.length) message(status.import_warnings.map(w => w.file + ': ' + w.warning).join('; '));
     else if (!documents.length) message('Arsip masih kosong. Tambahkan PDF untuk memulai.');
@@ -150,7 +150,7 @@ function renderResult(data) {
   $('answer-section').hidden = false;
   $('suggestions').hidden = true;
   $('answer-question').textContent = data.query_asli;
-  const modes = {gemini:'Jawaban Gemini dengan rujukan', ollama:'Jawaban AI dengan rujukan', source_match:'Jawaban langsung dari arsip', extractive:'Kutipan asli arsip', no_evidence:'Bukti belum ditemukan'};
+  const modes = {gemini:'Jawaban Gemini dengan rujukan', source_match:'Jawaban langsung dari arsip', extractive:'Kutipan asli arsip', no_evidence:'Bukti belum ditemukan'};
   $('answer-meta').textContent = `${modes[data.metadata.answer_mode] || 'Hasil arsip'} · ${data.metadata.retrieval} · ${(data.metadata.duration_ms/1000).toFixed(1)} detik`;
   $('answer-warning').textContent = data.metadata.warning || '';
   $('answer-warning').hidden = !data.metadata.warning;
@@ -188,7 +188,7 @@ $('ask-form').addEventListener('submit', async event => {
     renderResult(result.data);
     // Only store compact generated replies; long raw quotes are not conversation history.
     history.push({role:'user',content:question});
-    if (['ollama', 'gemini'].includes(result.data.metadata.answer_mode)) history.push({role:'assistant',content:result.data.jawaban_ai.slice(0,4000)});
+    if (result.data.metadata.answer_mode === 'gemini') history.push({role:'assistant',content:result.data.jawaban_ai.slice(0,4000)});
     history = history.slice(-6);
   } catch (error) { message(error.message, true); }
   finally {

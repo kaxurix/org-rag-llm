@@ -1,0 +1,36 @@
+{
+  "scope": "Local workspace, API 2.1.0; GitHub is not asserted to contain unpushed changes.",
+  "verification_date": "2026-12-06",
+  "created_at_utc": "2026-12-06T10:44:14.197292+00:00",
+  "files": {
+    "config.py": "06af02d90923c1cda8dd4f049919fba46702caf5658d2488fd1c50d9c1d03ed9",
+    "main.py": "81d72ef94e73036d211a974516177de6a12cb4cc4102fc943b3bbf187a11fe97",
+    "ingestion.py": "1150f4929398222cd38087e089077c834121c9c2eef8c9049cd5ce913b9092ea",
+    "database.py": "5e30b5babef0736c68d7e1de1aa8367c897eb6251770499d9e73108ed1e16452",
+    "models.py": "f64c5ca754b6d7a87c47e5ef90e147d095dd75f9b3e613ed2038dd909496e1cb",
+    "retrieval.py": "fbbb36738bf6287343c34e829e51a7d9d5e951350488356aabec27eb2d6b2e77",
+    "answering.py": "17d73815153a6f8471d10dd158de8613e7aace0d0d6c0e7af29efad0139ac2ad",
+    "static/index.html": "a4e5dc1a81c77aa314b005784936deb6f747b1b4d657c8f10ed4c39d039f4c79",
+    "static/app.js": "8eb01c9eac2fe7a1001baf88e57b4f5f757116c6e7fe78717aa5dac51b65df2e",
+    "tests/test_core.py": "9ae0dfab15822177fcc8ac122c3bcf36b20593e612d4692341877e236962cf48",
+    "tests/test_gemini.py": "35e37eeb64437bf497cdcbdc5b44f6ccbf5f458a01c78a890be8150a0b7d3f0e",
+    "tests/test_improvements.py": "06612d9d007e9f1d681f501b90507dde9b3357c0ee56b49fd4a6a9dae73cf2a0",
+    "tests/api-smoke.py": "79d3509acd7e8ea1131b83e25a897358eb9319c2f78f44f77ea3fc3a9eced599",
+    "eval_cases.json": "999bf62d0f5a9dc1e7a21f34dd1cf76a86d7c86bb2c47a2d274bfdbc49b37665",
+    "NOTULA RABES STECH 2026 1.pdf": "8766d96a390c583c55b4d0d0e1c5fcedb24f0accfb722f275ba249c142cf15a4",
+    "NOTULA RABES STECH 2026 2.pdf": "ba2ef66d57132548dd44bdb6ab1bfa8c9b73d17cc82dd8066ff3247afc13db63",
+    "NOTULA RABES STECH 2026 3.pdf": "30e309586f4f9a8dc2693ccbe53d69640ef6e97b65f33085813efa3b4190fb9d",
+    "NOTULA RABES STECH 2026 4.pdf": "55597f910e61bc8f6b916662c53629db055669789bd60a4b6d94673ff2fffbc1",
+    "NOTULA RABES STECH 2026 5.pdf": "6f2b7671c5fef3308644f43c29e69554bcd03bbd615c8708c2f766d7d6d2dfe1"
+  },
+  "unittest": {
+    "count": 98,
+    "passed": true,
+    "duration_seconds": 16.47
+  },
+  "source_report_sha256": "2811ab2ad8688a7b68d6cabd2a0cef3e2fca622bc5a0065d51678a6ee4e7d3cf",
+  "revised_report_sha256": "103a0fc2f6677ab7c8a94972d49cbd474c49dcbb3590addafde430840e0d9ccb",
+  "pdf_sha256": "732033afddb6b191be878a9ba5dae433ddd2ed0e366e92f9bbf98aacaef63dc6",
+  "pdf_pages": 25,
+  "word_open_and_pdf_export": "passed"
+}

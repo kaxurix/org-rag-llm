@@ -17,7 +17,7 @@ from models import PertanyaanRequest
 
 class GeminiTests(unittest.TestCase):
     def setUp(self):
-        self.settings = replace(Settings(), llm_provider="gemini", answer_mode="auto",
+        self.settings = replace(Settings(), answer_mode="auto",
                                 gemini_api_key="test-secret", gemini_model="gemini-3.8-flash")
         self.req = PertanyaanRequest(pertanyaan="Jelaskan informasi pembicara.")
         self.sources = [{"id": "S1", "file": "notula.pdf", "halaman": 1,
@@ -102,7 +102,27 @@ class GeminiTests(unittest.TestCase):
         with self.assertRaises(GenerationUnavailable):
             self.call(lambda request: httpx.Response(429), replace(self.settings, answer_mode="gemini"))
 
-    def test_gemini_status_does_not_preload_ollama_or_expose_key(self):
+    def test_strict_error_does_not_claim_quotes_were_displayed(self):
+        with self.assertRaises(GenerationUnavailable) as caught:
+            self.call(lambda request: httpx.Response(429), replace(self.settings, answer_mode="gemini"))
+        self.assertEqual(caught.exception.reason, "rate_limited")
+        self.assertNotIn("Kutipan sumber ditampilkan", str(caught.exception))
+
+    def test_upstream_server_error_has_safe_diagnostic_and_fallback(self):
+        answer, meta = self.call(lambda request: httpx.Response(502, text="test-secret"))
+        self.assertEqual(meta["answer_mode"], "extractive")
+        self.assertIn("HTTP 502", meta["warning"])
+        self.assertIn("Kutipan sumber ditampilkan", meta["warning"])
+        self.assertNotIn("test-secret", answer + str(meta))
+
+    def test_extractive_mode_never_calls_gemini_with_a_configured_key(self):
+        def forbidden(request):
+            self.fail("Quote-only mode must not send data to Gemini")
+        answer, meta = self.call(forbidden, replace(self.settings, answer_mode="extractive"))
+        self.assertEqual(meta["answer_mode"], "extractive")
+        self.assertIn("Meydina", answer)
+
+    def test_status_reports_only_gemini_without_exposing_key(self):
         with tempfile.TemporaryDirectory() as directory:
             app = create_app(replace(self.settings, data_dir=Path(directory), auto_import=False))
             with TestClient(app) as client:
@@ -113,8 +133,12 @@ class GeminiTests(unittest.TestCase):
                 try:
                     response = client.get("/status")
                     self.assertNotIn("test-secret", response.text)
-                    self.assertTrue(response.json()["data"]["ai"]["model_ready"])
-                    self.assertEqual(app.state.model_warmup, "disabled")
+                    data = response.json()["data"]
+                    self.assertTrue(data["ai"]["model_ready"])
+                    self.assertEqual(data["ai"]["provider"], "gemini")
+                    self.assertEqual(set(data), {"total_documents", "total_pages", "total_chunks", "divisi",
+                                               "ai", "answer_mode", "semantic_enabled", "max_upload_mb",
+                                               "import_errors", "import_warnings"})
                 finally:
                     client.portal.call(app.state.http_client.aclose)
 

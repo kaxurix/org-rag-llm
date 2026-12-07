@@ -1,10 +1,12 @@
-# CampusOrg — Asisten Arsip Soedirman Technophoria 2026
+# CampusOrg — Asisten Arsip Organisasi Berbasis RAG
 
 **Sistem pencarian dan tanya jawab notulen organisasi berbasis Retrieval-Augmented Generation (RAG).**
 
-CampusOrg membantu pengguna mencari keputusan, penanggung jawab, kendala, dan perkembangan kegiatan S-TECH 2026 dari PDF notulen. Hasilnya disertai kutipan, tanggal rapat, nomor halaman, dan tautan PDF sumber. Model bahasa dapat menyusun jawaban berdasarkan bukti yang ditemukan melalui Gemini online atau Ollama lokal.
+CampusOrg membantu pengguna mencari keputusan, penanggung jawab, kendala, dan perkembangan kegiatan organisasi dari PDF notulen. Hasilnya disertai kutipan, tanggal rapat, nomor halaman, dan tautan PDF sumber. Model bahasa menyusun jawaban berdasarkan bukti yang ditemukan melalui Gemini online; mode kutipan tersedia tanpa generasi AI.
 
-Dokumentasi ini memuat hasil awal **19 Oktober 2026** dan peningkatan retrieval serta konteks yang diverifikasi pada **30 November 2026**. Isinya dapat digunakan sebagai dasar dokumentasi teknis dan bahan laporan tugas. Versi API yang dideklarasikan aplikasi adalah **2.0.0**.
+Notulen Soedirman Technophoria (S-TECH) 2026 digunakan sebagai **dataset contoh penerapan dan evaluasi**. Nama proyek dan tujuannya berlaku untuk arsip organisasi secara umum; parser serta aturan pencarian saat ini diuji terutama pada dataset tersebut, sehingga format organisasi lain tetap perlu diverifikasi.
+
+Dokumentasi ini memuat hasil awal **19 Oktober 2026** dan peningkatan retrieval serta konteks yang diverifikasi pada **30 November 2026**. Konfigurasi operasional diperbarui menjadi Gemini saja pada **6 Desember 2026**. Versi API yang dideklarasikan aplikasi adalah **2.1.0**.
 
 | Aspek | Implementasi |
 | --- | --- |
@@ -14,10 +16,9 @@ Dokumentasi ini memuat hasil awal **19 Oktober 2026** dan peningkatan retrieval 
 | Database aktif | SQLite dengan indeks FTS5 |
 | Pencarian utama | BM25, sinonim, filter metadata, dan pemeringkatan berbasis aturan |
 | AI yang dikonfigurasi saat ini | Google Gemini `gemini-3.5-flash-lite` |
-| Alternatif AI lokal | Ollama dengan `qwen2.5-coder:7b` |
 | Pencarian vektor | Opsional; tidak aktif pada konfigurasi utama |
 | Dataset evaluasi | 4 PDF, 57 halaman, 131 potongan teks |
-| Pengujian otomatis | 91 tes lulus |
+| Pengujian otomatis | 98 tes lulus |
 | Evaluasi retrieval | 55 dari 55 kasus regresi lulus; 15 kasus negatif |
 
 ## Daftar isi
@@ -194,7 +195,7 @@ flowchart LR
     D --> R
     R --> B[Pemilihan bukti]
     B --> J[Jawaban langsung atau kutipan]
-    B --> L[Gemini online atau Ollama lokal]
+    B --> L[Gemini online]
     L --> V[Validasi JSON dan sitasi]
     J --> A
     V --> A
@@ -205,9 +206,9 @@ UI hanya berkomunikasi dengan server aplikasi. Key penyedia AI tetap berada di s
 
 ### 6.2 Lifecycle dan konkurensi
 
-Saat startup, server menginisialisasi SQLite, mengimpor dataset jika diaktifkan, membuka HTTP client bersama, dan menyiapkan pembatas generasi. Ollama dapat memuat model di latar belakang. Gemini tidak memerlukan pemuatan model lokal.
+Saat startup, server menginisialisasi SQLite, mengimpor dataset jika diaktifkan, membuka HTTP client bersama, dan menyiapkan pembatas generasi. Gemini tidak memerlukan pemuatan model lokal.
 
-Ekstraksi, pencarian, dan operasi database tertentu berjalan melalui thread pool agar pekerjaan sinkron tidak menahan event loop. Generasi dibatasi semaphore per proses: otomatis empat slot untuk Gemini dan satu untuk Ollama. `GENERATION_CONCURRENCY` dapat mengubah jumlah slot (1–16); gunakan 1 untuk kuota cloud rendah. Jika slot sibuk, mode `auto` menampilkan kutipan; mode wajib AI mengembalikan HTTP 503. Pembatas ini tidak berlaku secara global lintas beberapa worker atau server dan bukan jaminan kapasitas layanan penyedia.
+Ekstraksi, pencarian, dan operasi database tertentu berjalan melalui thread pool agar pekerjaan sinkron tidak menahan event loop. Generasi dibatasi semaphore per proses: otomatis empat slot untuk Gemini. `GENERATION_CONCURRENCY` dapat mengubah jumlah slot (1–16); gunakan 1 untuk kuota cloud rendah. Jika slot sibuk, mode `auto` menampilkan kutipan; mode wajib AI mengembalikan HTTP 503. Pembatas ini tidak berlaku secara global lintas beberapa worker atau server dan bukan jaminan kapasitas layanan penyedia.
 
 ## 7. Pengolahan dokumen
 
@@ -276,7 +277,7 @@ Tahap ini memakai aturan, bukan model AI khusus pemahaman intent. Normalisasi me
 
 ### 8.3 Filter dan waktu
 
-Request dapat menentukan `divisi`, `tahun`, dan `document_id`. Nomor rapat dikenali dari teks, termasuk `rapat ke-2` atau `rapat kedua`. Jika field divisi tidak diisi, parser mencoba mengenalinya dari pertanyaan.
+Request dapat menentukan `divisi`, `tahun`, dan `document_id`. Nomor rapat dikenali dari teks, termasuk `rapat ke-2` atau `rapat kedua`; ordinal didukung hingga `kesepuluh`. Daftar seperti `rapat ke-1 dan ke-4` mempertahankan kedua rapat, sedangkan rentang `rapat ke-1 sampai ke-5` mencakup semua rapat di antaranya. Filter divisi, tahun, dan dokumen tetap berlaku. Jika field divisi tidak diisi, parser mencoba mengenalinya dari pertanyaan.
 
 Aturan lingkup waktu:
 
@@ -330,23 +331,21 @@ Jalur ini belum memakai indeks approximate nearest neighbor. Perhitungan vektor 
 
 | `ANSWER_MODE` | Perilaku |
 | --- | --- |
-| `auto` | Coba jawaban peran langsung; jika perlu panggil `LLM_PROVIDER`; saat gagal tampilkan kutipan. |
+| `auto` | Coba jawaban peran langsung; jika perlu panggil Gemini; saat gagal tampilkan kutipan. |
 | `extractive` | Kutipan sumber tanpa generasi AI. |
 | `gemini` | Wajib menggunakan Gemini; kegagalan generasi menjadi HTTP 503. |
-| `ollama` | Wajib menggunakan Ollama; kegagalan generasi menjadi HTTP 503. |
 
-Mode `gemini` dan `ollama` mengesampingkan `LLM_PROVIDER`. Jika tidak ada bukti, respons `no_evidence` tetap dapat dikembalikan tanpa panggilan AI, termasuk pada mode wajib model.
+Gemini merupakan satu-satunya penyedia generasi. Jika tidak ada bukti, respons `no_evidence` tetap dapat dikembalikan tanpa panggilan AI, termasuk pada mode wajib model.
 
 Konfigurasi aktif memakai `gemini-3.5-flash-lite`. Model ini menyediakan Free tier menurut [halaman harga Google](https://ai.google.dev/gemini-api/docs/pricing). Akses dan kuota mengikuti proyek pengguna; aplikasi tidak dapat memastikan paket billing dari API key.
 
 ### 9.2 Konteks dan prompt
 
-Prompt memuat instruksi sistem, pertanyaan, sumber terpilih, dan riwayat singkat. Instruksi meminta bahasa Indonesia, hanya fakta dari sumber, pembedaan keputusan/rencana, serta pelestarian ketidakpastian. Panjang menyesuaikan pertanyaan: sekitar 100 kata untuk pertanyaan biasa, 80 untuk permintaan singkat, 240 untuk perbandingan, atau 300 untuk detail/rangkuman. Pada Ollama batas ini diperkecil menurut anggaran token keluaran. Batas kata merupakan instruksi prompt, bukan validasi penghitung kata terpisah.
+Prompt memuat instruksi sistem, pertanyaan, sumber terpilih, dan riwayat singkat. Setiap sumber menyertakan identitas file, nomor rapat, tanggal, divisi, dan halaman. Instruksi meminta bahasa Indonesia, hanya fakta dari sumber, pembedaan keputusan/rencana, serta pelestarian ketidakpastian. Panjang menyesuaikan pertanyaan: sekitar 100 kata untuk pertanyaan biasa, 80 untuk permintaan singkat, 240 untuk perbandingan, atau 300 untuk detail/rangkuman. Batas kata merupakan instruksi prompt, bukan validasi penghitung kata terpisah.
 
 | Penyedia | Sumber terfokus | Sumber perbandingan | Batas karakter per sumber |
 | --- | ---: | ---: | ---: |
 | Gemini | Maksimal 4 | Maksimal 8 | 1.600 |
-| Ollama, konfigurasi bawaan | Maksimal 2 | Maksimal 4 | 650 |
 
 Permintaan detail/rangkuman memakai batas sumber yang sama dengan perbandingan. Jumlah aktual dibatasi hasil retrieval dan anggaran konteks, dengan cadangan token keluaran sesuai penyedia. Pemilihan konteks perbandingan mengutamakan keterwakilan rapat; kutipan panjang dipilih berdasarkan cakupan konsep pada jendela teks berurutan. Referensi API tetap dapat memuat lebih banyak sumber daripada yang dikirim ke model. Riwayat generasi memakai dua pesan terakhir, masing-masing maksimal 600 karakter, sebagai data yang tidak terverifikasi; riwayat dikurangi lebih dahulu jika anggaran tidak cukup.
 
@@ -492,10 +491,9 @@ campusorg-rag-copilot/
 - Akses instalasi paket pada pemasangan awal.
 - Browser modern.
 - Internet dan key Gemini untuk AI online.
-- Ollama/model lokal hanya jika memilih penyedia lokal.
 - Node.js 22+ dan Chromium hanya untuk browser smoke test.
 
-GPU tidak diperlukan untuk BM25 atau Gemini. Perangkat memengaruhi kecepatan dan kemampuan pemuatan Ollama.
+GPU tidak diperlukan untuk BM25 atau Gemini.
 
 ### 12.2 Menjalankan proyek yang sudah siap
 
@@ -545,7 +543,6 @@ Perintah mengikuti struktur Python lintas platform; verifikasi utama proyek dila
 
 ```dotenv
 ANSWER_MODE=auto
-LLM_PROVIDER=gemini
 GEMINI_API_KEY=isi_key_pribadi_di_sini
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_TIMEOUT_SECONDS=40
@@ -566,30 +563,6 @@ SEMANTIC_SEARCH=false
 
 Sesudah dependensi dan dataset tersedia, pencarian serta UI utama dapat digunakan tanpa layanan AI atau internet. `/docs` bawaan FastAPI memakai aset CDN sehingga tampilannya dapat memerlukan internet.
 
-### 12.7 Ollama lokal
-
-```dotenv
-ANSWER_MODE=auto
-LLM_PROVIDER=ollama
-OLLAMA_BASE_URL=http://127.0.0.1:11434
-OLLAMA_MODEL=qwen2.5-coder:7b
-```
-
-Jika model belum tersedia:
-
-```powershell
-ollama pull qwen2.5-coder:7b
-ollama serve
-```
-
-Jalankan server aplikasi pada terminal lain. Pada Windows, helper berikut dapat menyalakan Ollama di latar belakang jika belum berjalan dan penyedia aktif adalah Ollama:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\start.ps1 -WithAI
-```
-
-Helper memakai library `vulkan`, konteks 4.096 token, keep-alive 30 menit, dan margin VRAM 512 MiB untuk proses baru. Parameter `-OllamaLibrary`, `-GpuMarginMB`, dan `-Port` dapat disesuaikan. Opsi tidak mengubah proses Ollama yang sudah berjalan. Helper hanya memeriksa alamat default `127.0.0.1:11434`; layanan dengan alamat kustom perlu dijalankan sendiri.
-
 ## 13. Konfigurasi lingkungan
 
 `.env` dibaca dari root proyek saat konfigurasi diimpor. Environment variable proses lebih diprioritaskan. Perubahan konfigurasi memerlukan restart; tidak tersedia reload `.env` otomatis.
@@ -605,10 +578,9 @@ Helper memakai library `vulkan`, konteks 4.096 token, keep-alive 30 menit, dan m
 | `MAX_UPLOAD_MB` | `25` | Batas ukuran satu PDF. |
 | `MAX_PDF_PAGES` | `300` | Batas halaman. |
 | `ANSWER_MODE` | `auto` | Mode jawaban. |
-| `LLM_PROVIDER` | `ollama` | Penyedia pada mode `auto`. |
 | `API_KEY` | kosong | Key pelindung arsip jika diisi. |
 
-Tanpa `.env`/environment, kode memilih Ollama. `.env.example` dan Compose menyiapkan Gemini; konfigurasi aktif komputer ini juga memakai Gemini. Perbedaan bawaan kode dan contoh konfigurasi perlu diperhatikan saat instalasi.
+Kode, `.env.example`, dan Compose memakai Gemini. Tanpa key, mode `auto` tetap dapat memberikan kutipan sumber.
 
 ### 13.2 Gemini
 
@@ -621,23 +593,7 @@ Tanpa `.env`/environment, kode memilih Ollama. `.env.example` dan Compose menyia
 
 HTTPX memanggil endpoint tetap `https://generativelanguage.googleapis.com/v1beta/interactions` memakai header `x-goog-api-key`, keluaran JSON berskema, dan `thinking_level=low`. Tidak diperlukan SDK Gemini tambahan. HTTP client memakai `trust_env=False`, sehingga proxy dari environment tidak otomatis digunakan.
 
-### 13.3 Ollama
-
-| Variabel | Bawaan | Keterangan |
-| --- | --- | --- |
-| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Alamat layanan. |
-| `OLLAMA_MODEL` | `qwen2.5-coder:7b` | Model yang sudah dipasang. |
-| `OLLAMA_TIMEOUT_SECONDS` | `25` | Batas total generasi. |
-| `OLLAMA_CONTEXT_TOKENS` | `4096` | Rentang 2.048–32.768. |
-| `OLLAMA_MAX_TOKENS` | `256` | Rentang 64–2.048. |
-| `OLLAMA_MAX_SOURCES` | `4` | Maksimal sumber perbandingan, rentang 1–8. |
-| `OLLAMA_SOURCE_CHARS` | `650` | Karakter per sumber, rentang 300–1.600. |
-| `OLLAMA_KEEP_ALIVE` | `30m` | Durasi model bertahan di memori. |
-| `OLLAMA_PRELOAD` | `true` | Pemuatan awal di latar belakang. |
-
-Opsi preload dan generasi memakai konteks serta batch yang sama agar tidak memicu pemuatan ulang akibat perbedaan opsi. `num_batch` ditetapkan 128 pada kode.
-
-### 13.4 Semantik
+### 13.3 Semantik
 
 | Variabel | Bawaan | Keterangan |
 | --- | --- | --- |
@@ -678,7 +634,7 @@ Setelah model tersedia, pengaturan local-only dapat diaktifkan kembali. Perubaha
 | `Bandingkan perkembangan sponsorship pada semua rapat.` | Bukti lintas rapat dan rangkuman model. |
 | `Berapa harga bitcoin hari ini?` | Penolakan karena bukti tidak ditemukan. |
 
-UI membedakan jawaban Gemini/Ollama, jawaban langsung dari arsip, kutipan, dan tanpa bukti. Catat label itu pada laporan agar `source_match` dan `extractive` tidak dianggap hasil generasi AI.
+UI membedakan jawaban Gemini, jawaban langsung dari arsip, kutipan, dan tanpa bukti. Catat label itu pada laporan agar `source_match` dan `extractive` tidak dianggap hasil generasi AI.
 
 ### 14.2 Unggah dokumen
 
@@ -809,7 +765,7 @@ Field multipart adalah `file`, `divisi` dengan bawaan `Umum`, dan `tahun` dengan
 
 ### 15.5 Status dan kode HTTP
 
-`/status` menyajikan statistik, divisi, mode, serta objek `ai` dan `ollama`. Pada Gemini, `configured=true` berarti key terisi. `model_ready=true` berarti akses metadata model berhasil, bukan jaminan kuota generasi tersedia.
+`/status` menyajikan statistik, divisi, mode, serta objek `ai` dengan `provider=gemini`. `configured=true` berarti key terisi. `model_ready=true` berarti akses metadata model berhasil, bukan jaminan kuota generasi tersedia. Respons versi 2.1.0 menghapus objek status penyedia lokal. Metadata jawaban Gemini menambahkan `context_source_ids` untuk menunjukkan sumber yang benar-benar dikirim ke model.
 
 | Kode | Contoh kondisi |
 | --- | --- |
@@ -831,7 +787,7 @@ HTTP 429 Google dipetakan ke `fallback_reason=rate_limited` pada mode `auto`, bu
 .\venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Verifikasi ulang pada 30 November 2026 menghasilkan **90 tes lulus**: 63 tes inti, 9 tes Gemini, dan 18 tes peningkatan retrieval/konteks/konkurensi. Database sementara digunakan agar pengujian tidak menghapus isi arsip pengguna. Dua generasi cloud bersamaan diuji dengan HTTP simulasi, bukan panggilan Gemini nyata.
+Verifikasi ulang pada 6 Desember 2026 menghasilkan **98 tes lulus**: 63 tes inti, 12 tes Gemini, dan 23 tes peningkatan retrieval/konteks/konkurensi. Database sementara digunakan agar pengujian tidak menghapus isi arsip pengguna. Dua generasi cloud bersamaan diuji dengan HTTP simulasi, bukan panggilan Gemini nyata.
 
 | Kelompok | Cakupan |
 | --- | --- |
@@ -877,6 +833,20 @@ node tests/browser-smoke.mjs
 Pemeriksaan meliputi statistik, jumlah dokumen, pertanyaan, kutipan, tautan PDF, tanpa bukti, overflow layar ponsel, serta error browser. Screenshot tersimpan di `scratch/browser/desktop.png`, `answer.png`, dan `mobile.png`.
 
 Browser smoke test telah lulus pada sesi pengembangan. Pertanyaan utamanya dapat menggunakan `source_match`, sehingga kelulusan browser saja belum membuktikan pemanggilan Gemini berhasil.
+
+Untuk menjalankan server uji dengan arsip sementara berisi lima PDF, sekaligus memeriksa daftar/rentang rapat, jawaban, sitasi, dan PDF sumber:
+
+```powershell
+.\venv\Scripts\python.exe tests/api-smoke.py --browser --output scratch/api-smoke.json
+```
+
+Tanpa `--browser`, pemeriksaan hanya memakai HTTP. Key cloud dinonaktifkan pada proses uji bawaan. Opsi `--live-gemini` memakai key proyek untuk dua permintaan generasi nyata; status tanpa bukti tetap tidak memanggil model:
+
+```powershell
+.\venv\Scripts\python.exe tests/api-smoke.py --live-gemini --output scratch/gemini-smoke.json
+```
+
+Uji nyata juga memeriksa keterwakilan kelima rapat dalam konteks serta pemisahan paragraf per rapat. Pemeriksaan tersebut belum membuktikan bahwa setiap klaim generatif benar. Server uji dihentikan otomatis dan database aktif tidak diubah.
 
 ### 16.4 Uji langsung Gemini
 
@@ -957,8 +927,6 @@ PDF pada folder proyek disalin saat build. Berkas host baru tidak otomatis masuk
 
 `.env` tidak disalin ke image. Compose meneruskan variabel yang tercantum dalam `docker-compose.yml`; pengaturan lain perlu dipetakan secara eksplisit jika ingin diubah pada container. Direktori data dan dataset container ditetapkan `/app/data` serta `/app/datasets`.
 
-Alamat default Ollama dari container adalah `http://host.docker.internal:11434`. Jika `.env` berisi `OLLAMA_BASE_URL=http://127.0.0.1:11434`, alamat tersebut mengarah ke loopback container; sesuaikan agar layanan host dapat diakses.
-
 Profil prototipe lama hanya diperlukan untuk akses database lama:
 
 ```powershell
@@ -990,7 +958,7 @@ Gemini menerima pertanyaan, riwayat singkat, metadata sumber, dan potongan teks 
 
 Request Interactions memakai `store=false` untuk menonaktifkan penyimpanan objek interaksi melalui fitur tersebut. Pengaturan ini berbeda dari kebijakan penggunaan data penyedia. Google menyatakan konten Free tier dapat digunakan untuk meningkatkan produknya; lihat [harga dan penggunaan data](https://ai.google.dev/gemini-api/docs/pricing) serta [penyimpanan interaksi](https://ai.google.dev/gemini-api/docs/interactions-overview).
 
-Jika dokumen tidak boleh dikirim online, gunakan kutipan tanpa AI atau Ollama lokal. Konfigurasi Gemini tidak dapat disebut seluruhnya offline.
+Jika dokumen tidak boleh dikirim online, gunakan mode kutipan tanpa AI. Konfigurasi Gemini tidak dapat disebut seluruhnya offline.
 
 ### 18.4 Kuota dan biaya
 
@@ -1011,18 +979,17 @@ Penggunaan di jaringan memerlukan konfigurasi deployment tambahan, seperti rever
 | Gemini belum aktif | Periksa `GEMINI_API_KEY`, restart server, dan lihat `ai.configured`. |
 | Key baru belum terbaca | Periksa restart dan environment variable proses yang mungkin mengesampingkan `.env`. |
 | Status siap tetapi chat gagal | Akses metadata model tidak menjamin generasi; lihat `warning` dan `fallback_reason`. |
-| Kuota habis | Tunggu pemulihan kuota sesuai akun atau gunakan kutipan/Ollama. |
+| Kuota habis | Tunggu pemulihan kuota sesuai akun atau gunakan mode kutipan. |
 | Jawaban berupa kutipan | Periksa mode aktual dan alasan fallback. |
 | Jawaban kurang lengkap | Periksa bukti, konteks terpotong, prompt ringkas, dan batas token. |
 | Bukti tidak ditemukan | Perjelas topik, divisi, atau rapat; periksa filter dan variasi ejaan. |
 | PDF ditolak | Periksa ukuran, halaman, enkripsi, validitas, dan teks; PDF pindai memerlukan OCR di luar aplikasi. |
-| Ollama gagal memuat | Periksa layanan, model, memori, dan library perangkat; lihat warmup serta CPU/GPU pada status. |
 | Embedding tidak tersedia | Pasang dependensi, sediakan model/cache, dan reindex dataset dengan model aktif. |
 | Database terkunci | Periksa proses tulis bersamaan; jangan reset/perbaiki saat unggahan berjalan. |
 | API 401 | Isi key pelindung arsip, bukan key Gemini. |
 | Chromium tidak ditemukan | Tentukan `BROWSER_EXECUTABLE`. |
 
-Log server normal muncul pada terminal. Pada sesi pengembangan yang memakai redirect latar belakang, log berada di `data/server-gemini.stdout.log` dan `data/server-gemini.stderr.log`; nama ini bukan keluaran otomatis semua metode startup. Helper `-WithAI` dapat membuat log Ollama dalam `data`.
+Log server normal muncul pada terminal. Pada sesi pengembangan yang memakai redirect latar belakang, log berada di `data/server-gemini.stdout.log` dan `data/server-gemini.stderr.log`; nama ini bukan keluaran otomatis semua metode startup.
 
 ## 20. Keterbatasan dan pengembangan
 
@@ -1062,7 +1029,9 @@ Usulan tersebut belum merupakan fitur yang sudah tersedia.
 
 ### 21.1 Contoh judul
 
-**“Rancang Bangun Asisten Arsip Notulen Organisasi Berbasis Retrieval-Augmented Generation Menggunakan FastAPI, SQLite FTS5, dan Gemini API: Studi Kasus S-TECH 2026.”**
+**“Rancang Bangun Asisten Cerdas untuk Pencarian dan Tanya Jawab Arsip Organisasi Berbasis Retrieval-Augmented Generation (RAG).”**
+
+Dataset contoh penerapan: notulen Soedirman Technophoria (S-TECH) 2026.
 
 Sesuaikan judul dengan ketentuan tugas. Nama penyusun, NIM, kelas, mata kuliah, dosen, dan institusi diisi berdasarkan identitas sebenarnya.
 
@@ -1127,11 +1096,8 @@ Untuk laporan formal, cantumkan identitas sumber dan tanggal akses sesuai gaya s
 8. [Gemini — rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
 9. [Gemini — Interactions dan penyimpanan](https://ai.google.dev/gemini-api/docs/interactions-overview).
 10. [Gemini — structured outputs](https://ai.google.dev/gemini-api/docs/structured-output).
-11. [Ollama — API chat](https://docs.ollama.com/api/chat).
-12. [Ollama — FAQ](https://docs.ollama.com/faq).
-13. [Ollama — troubleshooting](https://docs.ollama.com/troubleshooting).
-14. [Sentence Transformers](https://www.sbert.net/).
-15. [Model card multilingual MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+11. [Sentence Transformers](https://www.sbert.net/).
+12. [Model card multilingual MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
 
 ### 22.2 Bukti implementasi
 

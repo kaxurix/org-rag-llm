@@ -1,6 +1,7 @@
-# CampusOrg: Asisten Arsip Notulen Organisasi Berbasis Retrieval-Augmented Generation
+# CampusOrg: Asisten Arsip Organisasi Berbasis Retrieval-Augmented Generation (RAG)
 
-**Studi Kasus Soedirman Technophoria 2026**  
+**Dataset contoh penerapan: Notulen Soedirman Technophoria 2026**
+
 **Laporan Kemajuan Proyek — Kelompok 5**
 
 | Nama anggota | NIM |

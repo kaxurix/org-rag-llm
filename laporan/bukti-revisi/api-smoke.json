@@ -1,0 +1,274 @@
+{
+  "passed": true,
+  "target": "local, cloud key disabled",
+  "documents": 5,
+  "pages": 76,
+  "results": [
+    {
+      "question": "Siapa penanggung jawab pembicara pada rapat ke-4?",
+      "answer": "Dalam pembagian jobdesk pada rapat 7 Oktober 2026: Pembicara: Meydina [S1]",
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 12,
+        "qualified_count": 10,
+        "semantic_fallback": false,
+        "answer_mode": "source_match",
+        "model_llm": null,
+        "fallback_reason": null,
+        "llm_skipped": true,
+        "llm_duration_ms": 0,
+        "evidence_source_ids": [
+          "S1"
+        ],
+        "retrieval_ms": 19,
+        "resolved_query": "Siapa penanggung jawab pembicara pada rapat ke-4?",
+        "total_referensi_ditemukan": 8,
+        "duration_ms": 20
+      },
+      "sources": [
+        {
+          "id": "S1",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 1,
+          "divisi": "Humas",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "1. HUMAS\n● Pembagian Job desk:\n\n● Pembicara: Meydina\n\n● Medpart: Zida & Eni.\n\n● Surat menyurat, jarkoman, caption: Dani & Ghazi.\n\n● Juri: Echa & Radit.\n\n● Fapet: Yasmin.\n\n● CP Lomba dan Seminar: Keisya & Vivian.",
+          "url": "/documents/4/pdf#page=1"
+        },
+        {
+          "id": "S2",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 13,
+          "divisi": "Acara",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "(Mas Dimas): Buat pembicara dari kalian kaya gimana, apa tetep mempertahanin yang\nkemaren apa ganti\n(Farrel Acara): Baru, kalo mempertahankan tahun lalu itu ga sesuai budget\n(Mas Dimas): Mungkin bisa ditanyain lagi ke iven, dan dia bersedia, harganya under 1 juta\n\n(Mas Ergi): Juri kan 2 dimana kalian bakal ngasih lebar penilaian, kalian ada briefing ga\n(Farrel Acara): Kita mau ada pegangan buat ngasih ke juri, kita niat nya mau diskusi sama\njuri\n(Mas Ergi): Kalian mendekati hari h nya mau meeting sama juri?\n(Farrel Acara): Iya\n(Mas Ergi): MC narasumber itu ada dc nya ga\n(Farrel Acara): Belum\n(Mas Ergi): Ada moderator ga\n(Farrel Acara): Ada, bobby (Idham)\nMungkini bisa disesuaikan sama tema stech tahun ini",
+          "url": "/documents/4/pdf#page=13"
+        },
+        {
+          "id": "S3",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 8,
+          "divisi": "Konsumsi",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "4. KONSUMSI\nProgress:\n● Telah selesai melakukan survei vendor dan menetapkan pemesanan Rice\nBox melalui Jasmin Catering seharga Rp15.000 / porsi (untuk Pembicara,\nJuri, dan Finalis) dengan rincian menu:\n○ Ayam goreng rempah\n○ Capcai\n○ Bakso",
+          "url": "/documents/4/pdf#page=8"
+        },
+        {
+          "id": "S4",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 9,
+          "divisi": "Konsumsi",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "○ Tempe goreng\n○ sambal\n● Telah menyusun dan menentukan rincian anggaran untuk pemesanan snack\nbox, rice box, serta minuman dengan perincian sebagai berikut:\n\n\nRincian / Jumlah & Total Harga\nKategori\nPeruntukan Price/Unit\n\n\nPanitia 89 × Rp5.000 Rp445.000\n\n\nPeserta (Estimasi 150 × Rp5.000 Rp750.000\n150 pax)\n\n\nPembicara & 5 × Rp6.500 Rp32.500 Snack Box\nJuri\n\n\nFinalis, Dosen, 17 × Rp7.500 Rp127.500\n& Tamu (include\nair mineral\ngelas)\n\n\nPembicara & 4 × Rp15.000 Rp60.000\nJuri\nRice Box\n\nFinalis 9 × Rp15.000 Rp135.000\n\n\nAir Mineral 18 × Rp3.000 Rp54.000\nMinuman\nBotol (600 ml)\n\n\n● Total Estimasi Biaya Konsumsi:\n○ Opsi snack peserta 150 pax: Rp1.579.000\n○ Opsi snack peserta 200 pax: Rp1.829.000 (Penyesuaian snack\npeserta: 200 × Rp5.000 = Rp1.000.000)\nKendala:",
+          "url": "/documents/4/pdf#page=9"
+        },
+        {
+          "id": "S5",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 3,
+          "divisi": "Humas",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "● Cp lomba dan seminar\n\n● Progress : web kemarin sedang down dan mengalami kebingungan, dan\n\ndari pihak acara baru debugging setelah tiga jam\n\n● Kendala : ngga ada\n\n● Plan : akan terus follow up kembali apabila ada pertanyaan kembali\n\n\n● MEDPART\n\n● Progres : sudah medpart fiks dengan 16 medpart, dan internal\n\n● Kendala : ganti ketentuan setelah di follow up kembali jadi perlu di\n\nsesuaikan kembali\n\n● Plan : akan follow up medpart kembali\n\n\n(Kak Dimas): Pembicara udah smepet bicar sama kp sebelumnya ada saran dari pembicara\n\ntahun lalu bisa lebih rendah, coba di reach out\n\n(Aldi): Tadi udah menghubungi juri dari tegal dev tapi belum ada balasan\n\nUdah ada range harga belum\n\nUdah ada dari tegal dev 1,5\n\nOke, karena anggaran kita terbatas mungkin bisa dipikirin bener bener\n\n\n(Kak Sofian): Impact nya seberapa besar ya\n\n(Kak Aldi): Dari kami sudah sangat baik untuk mengenalkan stech, kami untuk backing itu\n\nudah ga sanggup\n\n(Kak Sofian): Kemarin yang ig tuh udah ada sesi qna kalian udah ada\n\n(Kak Aldi): Ada 2, lebih menghubungi ke kaisha daripada mengisi di qna\n\n\n(Mba Naila SC): Juri kan ada progress pak ihsan itu fee nya 1,5 udah sama temennya\n\n(Aldi Humas): Itu buat temennya, pak",
+          "url": "/documents/4/pdf#page=3"
+        },
+        {
+          "id": "S6",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 14,
+          "divisi": "Acara",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "(Mas Dimas): Mungkin buat pembicara sebelum raplen udah ditentukan, misal belum fiks\nbisa lebih condong kemana\n(Farrel Acara): Iya mas\n(Mas Ergi): Kalo bisa fiks\n(Farrel Acara): Baik mas\n\n(Mas Ergi): TM nya buat peserta kapan\nYang melaksanakan TM nya siapa\n(Farrel Acara): Semua yang acara\nItu online?\n(Farrel Acara): Online, pake zoom ga nyewa\nItu TM nya buat finalist aja kan\nIya\n\n(Mas Ilham): Berarti yang fiki itu nunggu humas nge chat dulu ya yang 1,6\n(Farrel Acara): Iya menunggu dihubungi,\nmana yng lebih condong gitu\n(Farrel Acara): Mau nanya ke humas, yang mas fiki apakah ada semacam dia mau jadi\npembicara\n( Meydina Humas): Kalo dari mas fiki itu ngirim orang bukan mas fiki nya, orangnya itu\nteam nya tegal dev yg sekarang ada di jakarta\nTembakan harga 1,5 itu udah sama akomodasi belum\nAkomodasi doang\n\n(Mas Ilham DPO): Buat peserta udah berapa pendaftar dari opreg\n(Acara): Udah 7, tapi yang bayar baru 3\n(Mas Ilham DPO): Dari kalian ada target cara kalian narik buat nyamain tahun lalu bahkan\nlebih\n(Farrel Acara): Dari kami paling promosi dari medsos dan koneksi koneksi, ada banyak tuh\ndari temen-temen panitia yang daftar\n(Mba Naila): 7 itu ada yang dari luar unsoed dan anak",
+          "url": "/documents/4/pdf#page=14"
+        },
+        {
+          "id": "S7",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 12,
+          "divisi": "Acara",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "6. ACARA\nProgress:\n● Juri sudah fiks dengan pak ihsan dan menunggu kejelasan dari pak irham\nyang belum pasti bisa hadir pada hari-h\n● Juri eksternal sedang di follow up dan plan cadangan dari alumni\n● Fiksasi rundown\n● Teks MC sudah fiks\n● Link pendaftaran seminar melalui gform untuk pendataan sertifikat\n● PPT Technical Meeting sudah jadi\n● Sudah melakukan survey ke fapet dan breakdown rundown\n● Rundown RunDown Stech 2026\nKendala:\n● Juri slow respon\n● Mencari pembicara sesuai budget\nRencana:\n● Order sertifikat ke PDD\n● Fiksasi juri\n\n(Mas Ilham DPO): Kalian masih nuggu kejelasan dari pak irham, apakah dari kalian udah\nmikir worst case nya apakah juri nya hanya satu atau gimana",
+          "url": "/documents/4/pdf#page=12"
+        },
+        {
+          "id": "S8",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 2,
+          "divisi": "Humas",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "● Catatan :\n\n● Follow up terkait share pamflet 5 share di group divisi masing masing\n\n● Konsep media partner yang nganuin itu koordinator nya\n\n● Yang ngisi di rc itu yang mau ngajuin\n\n\n● Pembicara\n\nProgress :\n\n● Mas Agung Tim sandika Galih setuju dengan fiks dengan harga 4,3 sudah\n\ninclude semua dengan dp 50%\n\n● Kak Viki setuju dengan 1,6 jt hanya untuk fee\n\nKendala :\n\n● dana yang belum cair untuk dp\n\nPlan :\n\n● akan follow up terus, akan melakukan meet dengan kak Viki pada 8 Oktober\n\njam 19.00\n\n● Surat menyurat, jarkoman caption\n\nProgress :\n\n● telah menyelesaikan peminjaman untuk rabes\n\nKendala :\n\n● KP lupa untuk mengisi link dari rc\n\nPlan :\n\n● Follow up kembali terkait peminjaman surat selanjutnya\n\n● Juri\n\n● Progress : dari pak ihsan 1,5 jt. Rab itu hanya 600, sedang follow up dari\n\ntegal dev\n\n● Kendala : slow respon banget dari semua pihak\n\n● Plan : akan follow up kembali\n\n● Fapet\n\n● Progress : Telah mengajukan surat ke fapet dan diterima oleh administrasi\n\npihak sana.\n\n● Kendala : Belum ada\n\n● Plan : follow up kembali dan akan mengajukan untuk survei vanue.",
+          "url": "/documents/4/pdf#page=2"
+        }
+      ]
+    },
+    {
+      "question": "Bandingkan perkembangan sponsor dari rapat ke-1 sampai ke-5.",
+      "answer": "Berikut kutipan arsip yang cocok dengan pertanyaan. Kutipan ini belum disintesis oleh AI.\n\n[S1] NOTULA RABES STECH 2026 5.pdf, halaman 8 (rapat 2026-10-28)\n3. USDAN\nProgress Sponsor:\n● Sudah mengambil sponsor dari tripio yaitu tambahan hadiah untuk\ndoorprize berupa kaos\n● Mendapatkan sponsor dari griya cendekia berupa voucher\n● Mendapatkan sponsor ht dari kanal tiga\n● Sudah melakukan pembukaan akun shopee pay ke seluruh divisi\n● Sudah setor logo sponsor ke pdd\nKendala:\n● Dari panitia ternyata sudah banyak yang memiliki akun shopee pay\nRencana:\n●\n\nProgress Usdan:\n● Sudah melakukan open po ke 5\n● Sudah merekap hasil dari open po dan kanjur\n● Usdan Stech\nKendala:\n● Mengalami kerugian di kanjur\nRencana:\n\n[S2] NOTULA RABES STECH 2026 4.pdf, halaman 6 (rapat 2026-10-07)\n3. USDAN\nProgress Sponsor:\n● Sudah menghubungi sponsor yang ada di database 2026\n● Sudah mengajukan secara offline ke beberapa instansi florist\n\nKendala:\n● Sama sekali belum ada yg jawab pada saat pengajuan online\n● Ditolak oleh flower bar karna mereka sudah mensponsori kegiatan pada\ntanggal 31\n\nRencana:\n● Menghubungi saynana\n● Akan mengajukan offline lagi ke warkoh, sigema, kandang kopi, mampir\npawon, dan warung ora umum\n● Akan memaparkan sistem kerjasama dengan Shopee pay\n● Mendata panitia yang berkenan untuk membuka rekening BCA\n\nProgress Usdan:\n● Sudah melaksanakan kanjur setiap hari\n● Sudah fiks akan membuat merch yaitu ganci, pin, dan enamel\n\nRencana:\n\n[S3] NOTULA RABES STECH 2026 2.pdf, halaman 11 (rapat 2026-07-04)\n8. Usdan\nProgress:\n● Sudah melakukan open po satu kali di bulan Juni\n\n● Sudah menyelesaikan pembuatan proposal dan mou\n\n● Sudah mulai menyebarkan sponsor ke berbagai instansi\n\n● Sudah take video dengan pdd untuk calling out sponsorship\n\nKendala:\n● Belum dapat menyebarkan sponsor secara offline untuk sekarang karena banyak\nyang masih di luar Purbalingga dan Purwokerto\n\n● Masih menunggu jawaban dari instansi terkait yang sudah diajukan proposalnya\noleh usdan\n\nRencana:\n\n[S4] NOTULA RABES STECH 2026 1.pdf, halaman 12 (rapat 2026-05-20)\n6. Usdan\nProgress:\n- Sudah membuat data base sponsor\n- Sudah mengubah dengan sedikit menaikkan range harga yang tertera pada proposal\nsponsor\nDATA BASE SPONSORSHIP S-TECH 2026\nSudah merencanakan untuk menghubungi instansi dimulai pada awal bulan Juni\n- Sudah membuat template untuk mengajukan sponsor\nTemplate Chat Untuk Sponsor Stech 2026\nKendala:\n- Kurangnya komunikasi dengan pdd terkait proposal yang dibuat untuk Perusahaan\nRencana:\n- Akan menghubungi 10 instansi pada bulan Juni per orang nya\n- Akan membagi PJ untuk memegang beberapa instansi\n- Akan membuat sps dna nanti akan dibagikan pada grub besar lalu masing-masing\n\n[S5] NOTULA RABES STECH 2026 3.pdf, halaman 6 (rapat 2026-08-26)\nsalah paham dan ngerti lah jangan sampe miskom. Kalo ada yang udah punya gimana, kan\n(Sofian KP): Mungkin bisa dibikin form dulu buat yang punya sama belum\n(Yona Usdan): Dari mereka bisa, tapi hanya menyediakan voucher. Masih nunggu lanjut atau\ngimana\n(Sofian KP): Ga dikurangin?\n(Yona Usdan): Udah, mereka cuma bisa bener bener cuma voucher\n(Sofian KP): Dari database sponsorship udah disebarin ke semua itu?\n(Sofian KP): PO selanjutnya kapan\n(Wisnu Usdan): 2 september\n(Sofian KP): Menunnya?\n(Wisnu Usdan): Masih didiskusikan\n(Sofian KP): Paid promote itu selain kalian nyebar pamflet, kalian bisa ngehubungin juga, coba\n\n[S6] NOTULA RABES STECH 2026 5.pdf, halaman 10 (rapat 2026-10-28)\nbiji?\n(Yona Usdan): kayaknya gaada\n(Mba Fani DPO): buat video compro gaada yang ditayangin?\n(Yona Usdan): gaada\ntadi di progress sponsor griya cendekia voucher, dibagiinnya gimana? bentuknya?, ke\npanitia atau peserta\n(Rizma Usdan): voucher nya itu 20 pcs\n(Mas Ergi): baginya ke siapa?\nrencana untuk peserta\nmenentukan yang dapet gimana? nitip acara atau bagiin sendiri\n(Rizma Usdan): digabung dari baju yang dari tripio untuk doorprize\n(Mas Ergi): sponsor ga hanya fresh money, ada juga vc, adalagi ga?\n(Yona Usdan): ada, potongan harga HT\n(Mas ergi Kahim): gaada bentuk lain\n(Yona Usdan): gaada, cuma vc, kaos, potongan harga\n(Mas Ergi Kahim): potongan HT dipake? ngambil berapa\n(Yona Usdan): 11 HT\n\n[S7] NOTULA RABES STECH 2026 5.pdf, halaman 10 (rapat 2026-10-28)\n(Mas Dimas SC): mungkin bisa dipastikan kesediaan di hari H, jangan sampe dapet setelah\nacara selesai, maks hari H\n(Mba Fani DPO): buat hari H apakah ada standing banner dan video yang ditayangkan,\n(Yona Usdan): buat teks MC ada, dari pihak griya cendekia, mereka minta waktu buat di\npromosiin di depan, siap di anter\n(Mba Fani DPO): Teks mc nya udah dikasih ke acara?\n(Yona Usdan): belum\n(Mba Fani DPO): nanti dikoordinasikan ya\n(Mba Fani DPO): ada standing banner dari pihak sponsor?\n(Yona Usdan): gaada, tapi sesuai kesepakatan dimasukin\n(Mba Fani): berarti ada yah? berapa biji?\n(Yona Usdan): kayaknya gaada\n(Mba Fani DPO): buat video compro gaada yang ditayangin?\n(Yona Usdan): gaada\n\n[S8] NOTULA RABES STECH 2026 2.pdf, halaman 5 (rapat 2026-07-04)\n● Pertimbangan harga pendaftaran naik yaitu doorprize, pembicara seminar\nmenyinggung soal websitenya, juri dari non dosen unsoed(industri dan\nprofesional) dan jika pembicara Sandika Galih atau Dea Afrizal\n● Maba subsidi pendaftaran\n● Target anak smk, minta data dari metafor\n● Seminar gratis\n● RD Peserta:\n● RunDown Stech 2026\n● Belum ada pembicara adanya seminar\n● Q&A sementara 20 menit\n● Pembagian droprize\n● Tambahin sesi dokumentasi sekitar 10 menit diakhiran\n● Tambahan setelah istirahat promosi sponsorship oleh mc dan moderator\n● Sosialisasi:\n● Pembahasan bersama humas\n● Offline kalo bisa ada\n● Guidebook:\n● Sudah membuat guidebook: GUIDEBOOK STECH 2026\n● Pembicara:",
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": "API key Gemini belum diisi. Kutipan sumber ditampilkan.",
+        "temporal_scope": "specific_meeting",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 31,
+        "qualified_count": 31,
+        "semantic_fallback": false,
+        "answer_mode": "extractive",
+        "model_llm": null,
+        "fallback_reason": "api_key_missing",
+        "llm_duration_ms": 3,
+        "retrieval_ms": 26,
+        "resolved_query": "Bandingkan perkembangan sponsor dari rapat ke-1 sampai ke-5.",
+        "total_referensi_ditemukan": 8,
+        "duration_ms": 29
+      },
+      "sources": [
+        {
+          "id": "S1",
+          "document_id": 5,
+          "file": "NOTULA RABES STECH 2026 5.pdf",
+          "halaman": 8,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-28",
+          "rapat_ke": 5,
+          "kutipan": "3. USDAN\nProgress Sponsor:\n● Sudah mengambil sponsor dari tripio yaitu tambahan hadiah untuk\ndoorprize berupa kaos\n● Mendapatkan sponsor dari griya cendekia berupa voucher\n● Mendapatkan sponsor ht dari kanal tiga\n● Sudah melakukan pembukaan akun shopee pay ke seluruh divisi\n● Sudah setor logo sponsor ke pdd\nKendala:\n● Dari panitia ternyata sudah banyak yang memiliki akun shopee pay\nRencana:\n●\n\nProgress Usdan:\n● Sudah melakukan open po ke 5\n● Sudah merekap hasil dari open po dan kanjur\n● Usdan Stech\nKendala:\n● Mengalami kerugian di kanjur\nRencana:",
+          "url": "/documents/5/pdf#page=8"
+        },
+        {
+          "id": "S2",
+          "document_id": 4,
+          "file": "NOTULA RABES STECH 2026 4.pdf",
+          "halaman": 6,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-07",
+          "rapat_ke": 4,
+          "kutipan": "3. USDAN\nProgress Sponsor:\n● Sudah menghubungi sponsor yang ada di database 2026\n● Sudah mengajukan secara offline ke beberapa instansi florist\n\nKendala:\n● Sama sekali belum ada yg jawab pada saat pengajuan online\n● Ditolak oleh flower bar karna mereka sudah mensponsori kegiatan pada\ntanggal 31\n\nRencana:\n● Menghubungi saynana\n● Akan mengajukan offline lagi ke warkoh, sigema, kandang kopi, mampir\npawon, dan warung ora umum\n● Akan memaparkan sistem kerjasama dengan Shopee pay\n● Mendata panitia yang berkenan untuk membuka rekening BCA\n\nProgress Usdan:\n● Sudah melaksanakan kanjur setiap hari\n● Sudah fiks akan membuat merch yaitu ganci, pin, dan enamel\n\nRencana:\n● Akan melaksanakan open PO makanan pada tanggal 5 Oktober dan ditutup\npada 11 Oktober\n● Akan rutin melakukan kanjur selama stech\n● Akan melaksanakan open PO merch yang dibuka pada tanggal 10 Oktober\ndan ditutup tanggal 17 Oktober\n● Memaparkan SOP open PO makanan usdan\n● Memaparkan SOP open PO merch SOP Panitia pada Divisi USDAN\nhttps://docs.google.com/spreadsheets/d/1Zr5eJAgJqqYvWMk1C7z9PPkHd\nFainFLQn1x9cilbTyc/edit?usp=sharing\n\n(Sofian kp): Soal sanksi misal ga memenuhi akan dikenakan denda, jadi kita bayar denda\natau bayar",
+          "url": "/documents/4/pdf#page=6"
+        },
+        {
+          "id": "S3",
+          "document_id": 2,
+          "file": "NOTULA RABES STECH 2026 2.pdf",
+          "halaman": 11,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-07-04",
+          "rapat_ke": 2,
+          "kutipan": "8. Usdan\nProgress:\n● Sudah melakukan open po satu kali di bulan Juni\n\n● Sudah menyelesaikan pembuatan proposal dan mou\n\n● Sudah mulai menyebarkan sponsor ke berbagai instansi\n\n● Sudah take video dengan pdd untuk calling out sponsorship\n\nKendala:\n● Belum dapat menyebarkan sponsor secara offline untuk sekarang karena banyak\nyang masih di luar Purbalingga dan Purwokerto\n\n● Masih menunggu jawaban dari instansi terkait yang sudah diajukan proposalnya\noleh usdan\n\nRencana:",
+          "url": "/documents/2/pdf#page=11"
+        },
+        {
+          "id": "S4",
+          "document_id": 1,
+          "file": "NOTULA RABES STECH 2026 1.pdf",
+          "halaman": 12,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-05-20",
+          "rapat_ke": 1,
+          "kutipan": "6. Usdan\nProgress:\n- Sudah membuat data base sponsor\n- Sudah mengubah dengan sedikit menaikkan range harga yang tertera pada proposal\nsponsor\nDATA BASE SPONSORSHIP S-TECH 2026\nSudah merencanakan untuk menghubungi instansi dimulai pada awal bulan Juni\n- Sudah membuat template untuk mengajukan sponsor\nTemplate Chat Untuk Sponsor Stech 2026\nKendala:\n- Kurangnya komunikasi dengan pdd terkait proposal yang dibuat untuk Perusahaan\nRencana:\n- Akan menghubungi 10 instansi pada bulan Juni per orang nya\n- Akan membagi PJ untuk memegang beberapa instansi\n- Akan membuat sps dna nanti akan dibagikan pada grub besar lalu masing-masing\npanitia list minimal 1 perusahaan/instansi ataupun ada koneksi lain yang bisa\ndiajak sponsor\n- Akan koordinasi dengan divisi acara dan pdd terkait dengan sponsor\n- Akan membuat MoU sponsor\n\nP(Mas Dimas SC): Progress proposal nya gimana ya? Disini kalian belum nyertain harga nya ya\nJ(Yona usdan): Mungkin karena disini aku kurang koordinasi dengan pdd jadi aku belum\nnyantumin harganya\nP(Mas Dimas): tapi harga nya udah ada\nJ(Yona Usdan): udah ada\nP(Mas Dimas sc): proposal progress nya berapa persen\nJ(Yona usdan): Baru mau mulai karena aku baru ngehubungi kemaren",
+          "url": "/documents/1/pdf#page=12"
+        },
+        {
+          "id": "S5",
+          "document_id": 3,
+          "file": "NOTULA RABES STECH 2026 3.pdf",
+          "halaman": 6,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-08-26",
+          "rapat_ke": 3,
+          "kutipan": "at rekening gimana\n(Yona Usdan): Semua panitia wajib buat akun rekening baru, buat bca sama btn, sekitar 80 an\npeserta karena 80 akun itu 20k per akunnya kan lumayan. Per orang kan bikin 2 akun, jadi 40k\nperorang\n(Mas Dimas SC): Buat rekening ini mungkin bisa dibikin penjelasannya biar pengurus nanti ga\nsalah paham dan ngerti lah jangan sampe miskom. Kalo ada yang udah punya gimana, kan\n(Sofian KP): Mungkin bisa dibikin form dulu buat yang punya sama belum\n(Yona Usdan): Dari mereka bisa, tapi hanya menyediakan voucher. Masih nunggu lanjut atau\ngimana\n(Sofian KP): Ga dikurangin?\n(Yona Usdan): Udah, mereka cuma bisa bener bener cuma voucher\n(Sofian KP): Dari database sponsorship udah disebarin ke semua itu?\n(Sofian KP): PO selanjutnya kapan\n(Wisnu Usdan): 2 september\n(Sofian KP): Menunnya?\n(Wisnu Usdan): Masih didiskusikan\n(Sofian KP): Paid promote itu selain kalian nyebar pamflet, kalian bisa ngehubungin juga, coba\nhubungi aja biasaa nya akun yang punya event gitu. Mungkin kalian bisa bikin merch\n(Daffa WKP): Dari kalian mau ngehubungin dosen secara langsung kapan",
+          "url": "/documents/3/pdf#page=6"
+        },
+        {
+          "id": "S6",
+          "document_id": 5,
+          "file": "NOTULA RABES STECH 2026 5.pdf",
+          "halaman": 10,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-28",
+          "rapat_ke": 5,
+          "kutipan": "biji?\n(Yona Usdan): kayaknya gaada\n(Mba Fani DPO): buat video compro gaada yang ditayangin?\n(Yona Usdan): gaada\ntadi di progress sponsor griya cendekia voucher, dibagiinnya gimana? bentuknya?, ke\npanitia atau peserta\n(Rizma Usdan): voucher nya itu 20 pcs\n(Mas Ergi): baginya ke siapa?\nrencana untuk peserta\nmenentukan yang dapet gimana? nitip acara atau bagiin sendiri\n(Rizma Usdan): digabung dari baju yang dari tripio untuk doorprize\n(Mas Ergi): sponsor ga hanya fresh money, ada juga vc, adalagi ga?\n(Yona Usdan): ada, potongan harga HT\n(Mas ergi Kahim): gaada bentuk lain\n(Yona Usdan): gaada, cuma vc, kaos, potongan harga\n(Mas Ergi Kahim): potongan HT dipake? ngambil berapa\n(Yona Usdan): 11 HT\n(Mas Ergi Kahim): dibagiin ke siapa? koor?\n(Sofian KP): iya koor, tapi ga semua koor, karena ga semua ngurus di bagian lapangan, hari\nacara ada yang cuma membantu panitia lain\n(Mas Ergi Kahim): kurleb usdan hari H sudah clear, ketika hari H kalian melebur ke div\nlain?\n(Yona Usdan): kalo diploting sih belum, paling membantu panitia lain",
+          "url": "/documents/5/pdf#page=10"
+        },
+        {
+          "id": "S7",
+          "document_id": 5,
+          "file": "NOTULA RABES STECH 2026 5.pdf",
+          "halaman": 10,
+          "divisi": "Usdan",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-10-28",
+          "rapat_ke": 5,
+          "kutipan": "(Sofian KP): nanti diumumkan ke grup besar ya\n(Yona Usdan): okee\n(Sofian KP): buat yang belum punya seilakan buka ya buat tambahan dana kita juga\n(Mas Dimas SC): di pamflet ready merch nyaa 27 okt, kalian rencana maks hari H itu\nkenapa?\n(Yona Usdan): vendor masih ngulur\n(Mas Dimas SC): berati sekarang barang belum di kalian? perkiraan kapan\n(Yona Usdan): hari H\n(Darma ATP): stiker udah jadi, ganci kamis, sisanya menunggu dari vendor\n(Mas Dimas SC): mungkin bisa dipastikan kesediaan di hari H, jangan sampe dapet setelah\nacara selesai, maks hari H\n(Mba Fani DPO): buat hari H apakah ada standing banner dan video yang ditayangkan,\n(Yona Usdan): buat teks MC ada, dari pihak griya cendekia, mereka minta waktu buat di\npromosiin di depan, siap di anter\n(Mba Fani DPO): Teks mc nya udah dikasih ke acara?\n(Yona Usdan): belum\n(Mba Fani DPO): nanti dikoordinasikan ya\n(Mba Fani DPO): ada standing banner dari pihak sponsor?\n(Yona Usdan): gaada, tapi sesuai kesepakatan dimasukin\n(Mba Fani): berarti ada yah? berapa biji?\n(Yona Usdan): kayaknya gaada\n(Mba Fani DPO): buat video compro gaada yang ditayangin?\n(Yona Usdan): gaada\ntadi di progress sponsor griya cendekia voucher, dibagiinnya gimana?",
+          "url": "/documents/5/pdf#page=10"
+        },
+        {
+          "id": "S8",
+          "document_id": 2,
+          "file": "NOTULA RABES STECH 2026 2.pdf",
+          "halaman": 5,
+          "divisi": "Acara",
+          "tahun": 2026,
+          "tanggal_rapat": "2026-07-04",
+          "rapat_ke": 2,
+          "kutipan": "● Sudah melakukan fiksasi tema dari tema utama yaitu “Byte-Sized\nSolutions for Global Food Security”\n● Tema lomba “Ketahanan Pangan (SDGs)”\n● Sub tema :\n1. Food Waste & Supply Chain (Manajemen Logistik &\nPenghematan)\n2. Smart & Urban Farming (Edukasi & Produksi Mandiri)\n3. Nutrition & Household Security (Konsumsi & Kesehatan\nKeluarga)\n4. Climate-Resilient Agriculture (Adaptasi Perubahan Iklim)\n● Pendaftaran:\n● Kemungkinan biaya pendaftaran naik\n● Pertimbangan harga pendaftaran naik yaitu doorprize, pembicara seminar\nmenyinggung soal websitenya, juri dari non dosen unsoed(industri dan\nprofesional) dan jika pembicara Sandika Galih atau Dea Afrizal\n● Maba subsidi pendaftaran\n● Target anak smk, minta data dari metafor\n● Seminar gratis\n● RD Peserta:\n● RunDown Stech 2026\n● Belum ada pembicara adanya seminar\n● Q&A sementara 20 menit\n● Pembagian droprize\n● Tambahin sesi dokumentasi sekitar 10 menit diakhiran\n● Tambahan setelah istirahat promosi sponsorship oleh mc dan moderator\n● Sosialisasi:\n● Pembahasan bersama humas\n● Offline kalo bisa ada\n● Guidebook:\n● Sudah membuat guidebook: GUIDEBOOK STECH 2026\n● Pembicara:\n● Sandika Galih (Dosen UNPAS) Channel Yt: Web Progamming Unpas\n● Eko",
+          "url": "/documents/2/pdf#page=5"
+        }
+      ]
+    },
+    {
+      "question": "Berapa harga bitcoin hari ini?",
+      "answer": "Saya belum menemukan bukti yang cukup dalam arsip untuk menjawab pertanyaan ini. Coba gunakan nama divisi, topik, atau nomor rapat yang lebih spesifik, atau ubah filter.",
+      "metadata": {
+        "retrieval": "bm25",
+        "warning": null,
+        "temporal_scope": "all_meetings",
+        "as_of": null,
+        "query_corrections": {},
+        "candidate_count": 19,
+        "qualified_count": 0,
+        "semantic_fallback": false,
+        "answer_mode": "no_evidence",
+        "model_llm": null,
+        "retrieval_ms": 12,
+        "resolved_query": "Berapa harga bitcoin hari ini?",
+        "total_referensi_ditemukan": 0,
+        "duration_ms": 12
+      },
+      "sources": []
+    }
+  ],
+  "limits": "Checks cover HTTP behavior, expected facts, scope and citation IDs; human review is needed for all claims."
+}

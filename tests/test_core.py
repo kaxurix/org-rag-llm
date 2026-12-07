@@ -12,7 +12,7 @@ import httpx
 import pymupdf
 from fastapi.testclient import TestClient
 
-from answering import GenerationUnavailable, answer_question, explicit_role_answer, generation_context, preload_model
+from answering import GenerationUnavailable, answer_question, explicit_role_answer, generation_context
 from config import ROOT, Settings
 from database import Repository
 from ingestion import InvalidPDF, chunk_pdf_smart, clean_text, import_datasets, ingest_pdf
@@ -36,7 +36,7 @@ class RepositoryFixture(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.settings = replace(Settings(), data_dir=Path(self.temp.name), auto_import=False,
-                                answer_mode="extractive", semantic_search=False, api_key="", ollama_preload=False)
+                                answer_mode="extractive", semantic_search=False, api_key="")
         self.repository = Repository(self.settings.db_path)
         self.repository.initialize()
 
@@ -274,7 +274,7 @@ class ApiTests(RepositoryFixture):
 
 class AnsweringTests(unittest.TestCase):
     def setUp(self):
-        self.settings = replace(Settings(), answer_mode="auto", llm_provider="ollama", ollama_model="test:7b")
+        self.settings = replace(Settings(), answer_mode="auto", gemini_api_key="test-secret", gemini_model="test-model")
         self.req = PertanyaanRequest(pertanyaan="Jelaskan informasi pembicara.")
         self.sources = [{"id": "S1", "file": "notula.pdf", "halaman": 1,
                          "tanggal_rapat": "2026-10-07", "kutipan": "Pembicara: Meydina."}]
@@ -288,9 +288,9 @@ class AnsweringTests(unittest.TestCase):
 
     def model_transport(self, answer):
         def handler(request):
-            if request.url.path == "/api/tags":
-                return httpx.Response(200, json={"models": [{"name": "test:7b"}]})
-            return httpx.Response(200, json={"message": {"content": json.dumps(answer)}})
+            self.assertEqual(request.url.path, "/v1beta/interactions")
+            return httpx.Response(200, json={"status": "completed", "steps": [
+                {"type": "model_output", "content": [{"type": "text", "text": json.dumps(answer)}]}]})
         return httpx.MockTransport(handler)
 
     def test_no_evidence_never_calls_llm(self):
@@ -309,7 +309,7 @@ class AnsweringTests(unittest.TestCase):
     def test_valid_citations_allow_generation(self):
         answer, meta = self.call(self.model_transport({"paragraf": [{"teks": "Meydina", "sumber": ["S1"]}]}))
         self.assertEqual(answer, "Meydina [S1]")
-        self.assertEqual(meta["model_llm"], "test:7b")
+        self.assertEqual(meta["model_llm"], "test-model")
 
     def test_invalid_citations_fall_back(self):
         for paragraph in ({"teks": "Meydina", "sumber": []}, {"teks": "Meydina", "sumber": ["S99"]},
@@ -328,26 +328,24 @@ class AnsweringTests(unittest.TestCase):
     def test_strict_mode_returns_failure(self):
         with self.assertRaises(GenerationUnavailable):
             self.call(self.model_transport({"paragraf": [{"teks": "Tanpa sumber", "sumber": []}]}),
-                      replace(self.settings, answer_mode="ollama"))
+                      replace(self.settings, answer_mode="gemini"))
 
     def test_http_error_uses_quotes(self):
         _, meta = self.call(httpx.MockTransport(lambda req: httpx.Response(500)))
         self.assertEqual(meta["answer_mode"], "extractive")
 
-    def test_wall_clock_deadline_covers_multiple_http_requests(self):
+    def test_wall_clock_deadline_bounds_generation(self):
         async def slow(request):
-            await asyncio.sleep(0.04)
-            if request.url.path == "/api/tags":
-                return httpx.Response(200, json={"models": [{"name": "test:7b"}]})
-            return httpx.Response(200, json={"message": {"content": "{}"}})
+            await asyncio.sleep(0.2)
+            return httpx.Response(200, json={})
         started = time.perf_counter()
-        _, metadata = self.call(httpx.MockTransport(slow), replace(self.settings, ollama_timeout=0.06))
+        _, metadata = self.call(httpx.MockTransport(slow), replace(self.settings, gemini_timeout=0.06))
         self.assertEqual(metadata["fallback_reason"], "llm_timeout")
         self.assertLess(time.perf_counter() - started, 0.5)
 
     def test_explicit_judge_statement_never_calls_llm(self):
         def forbidden(request):
-            self.fail("An explicit archive statement should not wait for Ollama")
+            self.fail("An explicit archive statement should not call Gemini")
         self.req = PertanyaanRequest(pertanyaan="Siapa yang akan menjadi juri?")
         sources = [{**self.sources[0], "kutipan": "● Juri sudah fiks dengan Pak Ihsan dan menunggu Pak Irham\n"
                     "yang belum pasti hadir.\n● Juri eksternal masih difollow up."}]
@@ -367,19 +365,19 @@ class AnsweringTests(unittest.TestCase):
         self.assertIn("pembagian jobdesk", answer)
         self.assertIn("Echa & Radit", answer)
 
-    def test_forced_ollama_does_not_use_direct_answer(self):
+    def test_forced_gemini_does_not_use_direct_answer(self):
         self.req = PertanyaanRequest(pertanyaan="Siapa pembicara?")
         answer, metadata = self.call(self.model_transport({"paragraf": [{"teks": "Meydina", "sumber": ["S1"]}]}),
-                                    replace(self.settings, answer_mode="ollama"))
-        self.assertEqual(metadata["answer_mode"], "ollama")
+                                    replace(self.settings, answer_mode="gemini"))
+        self.assertEqual(metadata["answer_mode"], "gemini")
 
     def test_context_and_history_are_bounded(self):
         req = PertanyaanRequest(pertanyaan="Bandingkan semua pembahasan juri", history=[
             {"role": "user", "content": "a" * 4000} for _ in range(20)])
         sources = [{**self.sources[0], "id": f"S{i}", "kutipan": "juri " * 2000} for i in range(1, 13)]
         context, history = generation_context(self.settings, req, sources)
-        self.assertEqual(len(context), self.settings.ollama_max_sources)
-        self.assertTrue(all(len(source["teks"]) <= self.settings.ollama_source_chars for source in context))
+        self.assertEqual(len(context), 8)
+        self.assertTrue(all(len(source["teks"]) <= 1600 for source in context))
         self.assertLessEqual(sum(len(message["content"]) for message in history), 1200)
 
     def test_model_cannot_cite_source_omitted_from_prompt(self):
@@ -388,22 +386,20 @@ class AnsweringTests(unittest.TestCase):
                                 sources=sources)
         self.assertEqual(metadata["fallback_reason"], "invalid_citations")
 
-    def test_preload_and_generation_use_matching_load_options(self):
+    def test_generation_uses_one_cloud_request_with_source_metadata(self):
         requests = []
         def handler(request):
-            if request.url.path == "/api/tags":
-                return httpx.Response(200, json={"models": [{"name": "test:7b"}]})
             requests.append(json.loads(request.content))
-            return httpx.Response(200, json={"message": {"content": json.dumps(
-                {"paragraf": [{"teks": "Meydina", "sumber": ["S1"]}]})}})
-        async def run():
-            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-                await preload_model(self.settings, client)
-                await answer_question(self.settings, client, self.req, self.sources)
-        asyncio.run(run())
-        self.assertEqual(len(requests), 2)
-        self.assertEqual(requests[0]["messages"], [])
-        self.assertEqual(requests[0]["options"], requests[1]["options"])
+            return httpx.Response(200, json={"status": "completed", "steps": [
+                {"type": "model_output", "content": [{"type": "text", "text": json.dumps(
+                    {"paragraf": [{"teks": "Meydina", "sumber": ["S1"]}]})}]}]})
+        _, meta = self.call(httpx.MockTransport(handler), sources=[{**self.sources[0], "rapat_ke": 4}])
+        self.assertEqual(len(requests), 1)
+        source = json.loads(requests[0]["input"])["SUMBER"][0]
+        self.assertEqual(source["file"], "notula.pdf")
+        self.assertEqual(source["rapat_ke"], 4)
+        self.assertEqual(source["tanggal"], "2026-10-07")
+        self.assertEqual(meta["context_source_ids"], ["S1"])
 
 
 class RealDatasetTests(unittest.TestCase):

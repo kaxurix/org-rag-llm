@@ -3,7 +3,7 @@ import hmac
 import logging
 import sqlite3
 import time
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from answering import GEMINI_API, GenerationUnavailable, answer_question, explicit_role_answer, extractive_answer, preload_model
+from answering import GEMINI_API, GenerationUnavailable, answer_question, explicit_role_answer, extractive_answer
 from config import ROOT, Settings
 from database import Repository
 from ingestion import InvalidPDF, import_datasets, ingest_pdf
@@ -35,30 +35,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         async with httpx.AsyncClient(trust_env=False, limits=httpx.Limits(max_connections=10)) as client:
             app.state.http_client = client
             app.state.generation_slots = asyncio.Semaphore(settings.generation_slots)
-            app.state.model_warmup = "disabled"
+            yield
 
-            async def warmup():
-                async with app.state.generation_slots:
-                    app.state.model_warmup = "loading"
-                    try:
-                        await preload_model(settings, client)
-                        app.state.model_warmup = "ready"
-                    except Exception as exc:
-                        app.state.model_warmup = "unavailable"
-                        logger.info("Pemuatan awal AI belum berhasil: %s", type(exc).__name__)
-
-            task = asyncio.create_task(warmup()) if (settings.provider == "ollama" and settings.ollama_preload
-                                                     and settings.answer_mode != "extractive") else None
-            try:
-                yield
-            finally:
-                if task:
-                    task.cancel()
-                    with suppress(asyncio.CancelledError):
-                        await task
-
-    app = FastAPI(title="CampusOrg · Soedirman Technophoria", version="2.0.0", lifespan=lifespan,
-                  description="Pencarian notulen dengan rujukan halaman dan AI Gemini atau Ollama.")
+    app = FastAPI(title="CampusOrg — Asisten Arsip Organisasi Berbasis RAG", version="2.1.0", lifespan=lifespan,
+                  description="Pencarian dan tanya jawab arsip notulen organisasi berbasis RAG dengan rujukan halaman dan AI Gemini.")
     app.state.repository = repository
     app.state.settings = settings
 
@@ -112,42 +92,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/status", dependencies=protected)
     async def status(request: Request):
         stats = await run_in_threadpool(repository.stats)
-        ollama = {"available": False, "model": settings.ollama_model, "model_ready": False,
-                  "model_loaded": False, "processor": None, "warmup": request.app.state.model_warmup}
-        if settings.provider == "ollama" and settings.answer_mode != "extractive":
+        configured = bool(settings.gemini_api_key.strip())
+        ai = {"provider": "gemini", "model": settings.gemini_model, "configured": configured,
+              "available": False, "model_ready": False, "error": "api_key_missing" if not configured else None}
+        if configured and settings.answer_mode != "extractive":
             try:
-                result = await request.app.state.http_client.get(settings.ollama_base_url + "/api/tags", timeout=2)
-                result.raise_for_status()
-                names = {m.get("name") for m in result.json().get("models", [])}
-                ollama.update(available=True, model_ready=(settings.ollama_model in names or
-                                                          settings.ollama_model + ":latest" in names))
-                running = await request.app.state.http_client.get(settings.ollama_base_url + "/api/ps", timeout=2)
-                running.raise_for_status()
-                model = next((model for model in running.json().get("models", []) if model.get("name") in
-                    {settings.ollama_model, settings.ollama_model + ":latest"}), None)
-                if model:
-                    ollama.update(model_loaded=True, processor="gpu" if model.get("size_vram", 0) > 0 else "cpu",
-                                  context_tokens=model.get("context_length"))
-            except (httpx.HTTPError, ValueError, TypeError, AttributeError):
-                pass
-        ai = {"provider": settings.provider, "model": settings.ollama_model,
-              "configured": True, "available": ollama["available"], "model_ready": ollama["model_ready"]}
-        if settings.provider == "gemini":
-            configured = bool(settings.gemini_api_key.strip())
-            ai.update(model=settings.gemini_model, configured=configured, available=False, model_ready=False,
-                      error="api_key_missing" if not configured else None)
-            if configured and settings.answer_mode != "extractive":
-                try:
-                    response = await request.app.state.http_client.get(
-                        GEMINI_API + "/models/" + settings.gemini_model,
-                        headers={"x-goog-api-key": settings.gemini_api_key}, timeout=3)
-                    response.raise_for_status()
-                    ai.update(available=True, model_ready=True)
-                except httpx.HTTPError:
-                    ai["error"] = "provider_unavailable"
+                response = await request.app.state.http_client.get(
+                    GEMINI_API + "/models/" + settings.gemini_model,
+                    headers={"x-goog-api-key": settings.gemini_api_key}, timeout=3)
+                response.raise_for_status()
+                ai.update(available=True, model_ready=True)
+            except httpx.HTTPError:
+                ai["error"] = "provider_unavailable"
         errors = [{"file": r["file"], "error": r["error"]} for r in request.app.state.import_results if "error" in r]
         warnings = [{"file": r["file"], "warning": r["warning"]} for r in request.app.state.import_results if r.get("warning")]
-        return {"status": "success", "data": {**stats, "ollama": ollama, "ai": ai,
+        return {"status": "success", "data": {**stats, "ai": ai,
                 "answer_mode": settings.answer_mode, "semantic_enabled": settings.semantic_search,
                 "max_upload_mb": settings.max_upload_mb, "import_errors": errors, "import_warnings": warnings}}
 
@@ -209,14 +168,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 try:
                     await asyncio.wait_for(request.app.state.generation_slots.acquire(), timeout=0.1)
                 except TimeoutError:
-                    if settings.answer_mode in {"ollama", "gemini"}:
+                    if settings.answer_mode == "gemini":
                         raise HTTPException(503, "AI sedang memproses pertanyaan lain. Coba kembali sebentar lagi.")
                     answer = extractive_answer(sources, retrieval_req)
-                    warming = request.app.state.model_warmup == "loading"
                     generation_metadata = {"answer_mode": "extractive", "model_llm": None,
-                        "warning": "AI sedang disiapkan; kutipan asli ditampilkan." if warming else
-                            "AI sedang memproses pertanyaan lain; kutipan asli ditampilkan.",
-                        "fallback_reason": "llm_warming" if warming else "llm_busy"}
+                        "warning": "AI sedang memproses pertanyaan lain; kutipan asli ditampilkan.",
+                        "fallback_reason": "llm_busy"}
                 else:
                     try:
                         answer, generation_metadata = await answer_question(settings, request.app.state.http_client, retrieval_req, sources)

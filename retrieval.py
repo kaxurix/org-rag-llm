@@ -51,11 +51,44 @@ ALIASES = {"gimana": "bagaimana", "gmn": "bagaimana", "jelasin": "jelaskan",
            "bandingin": "bandingkan", "penanggungjawab": "penanggung jawab",
            "ricebox": "rice box", "udah": "sudah", "sapa": "siapa",
            "siapakah": "siapa", "kpn": "kapan"}
+ORDINALS = {"pertama": 1, "kedua": 2, "ketiga": 3, "keempat": 4, "kelima": 5,
+            "keenam": 6, "ketujuh": 7, "kedelapan": 8, "kesembilan": 9, "kesepuluh": 10}
+STOPWORDS.update(ORDINALS)
+STOPWORDS.update({"vs", "versus", "sd"})
+MEETING_VALUE = r"(?:\d{1,3}|" + "|".join(ORDINALS) + r")\b"
+MEETING_PREFIX = r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?"
+MEETING_REFERENCE = re.compile(MEETING_PREFIX + "(?P<value>" + MEETING_VALUE + ")")
+MEETING_CONTINUATION = re.compile(
+    r"\s*(?P<connector>,|dan|atau|dengan|versus|vs\.?|sampai|hingga|s\.?d\.?|[-–—])\s*"
+    r"(?:(?:rapat|rabes)(?:\s+besar)?\s*)?(?:ke\s*[-:]?\s*)?"
+    "(?P<value>" + MEETING_VALUE + ")")
 
 
 def normalize_query(query: str) -> str:
     query = unicodedata.normalize("NFKC", query).lower()
     return re.sub(r"[^\W_]+", lambda match: ALIASES.get(match[0], match[0]), query)
+
+
+def meeting_numbers(query: str) -> tuple[int, ...]:
+    """Recognize a single meeting, an explicit list, or an inclusive range."""
+    query = normalize_query(query)
+    numbers = set()
+
+    def value(text):
+        return int(text) if text.isdigit() else ORDINALS[text]
+
+    for match in MEETING_REFERENCE.finditer(query):
+        previous = value(match["value"])
+        numbers.add(previous)
+        end = match.end()
+        while continuation := MEETING_CONTINUATION.match(query, end):
+            current = value(continuation["value"])
+            if continuation["connector"] in {"sampai", "hingga", "sd", "s.d", "s.d.", "-", "–", "—"}:
+                numbers.update(range(min(previous, current), max(previous, current) + 1))
+            else:
+                numbers.add(current)
+            previous, end = current, continuation.end()
+    return tuple(sorted(numbers))
 
 
 class SemanticEncoder:
@@ -159,8 +192,7 @@ def resolve_followup(req: PertanyaanRequest) -> PertanyaanRequest:
         prior = normalize_query(message.content[:600])
         division = division or infer_division(prior)
         # Extract topics rather than appending old temporal constraints to a new question.
-        prior = re.sub(r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?"
-                       r"(?:\d+|pertama|kedua|ketiga|keempat)\b", " ", prior)
+        prior = MEETING_REFERENCE.sub(" ", prior)
         prior = re.sub(r"\b(?:20\d{2}|terbaru|terakhir|terkini)\b", " ", prior)
         tokens = tokenize(prior)
         terms = [sorted(group & tokens or group)[0] for group in query_groups(prior)
@@ -194,12 +226,13 @@ def build_filters(req: PertanyaanRequest):
     if req.document_id:
         conditions.append("d.id = ?")
         parameters.append(req.document_id)
-    number = re.search(r"(?:rapat|rabes)(?:\s+besar)?\s*(?:ke\s*[-:]?\s*)?(\d{1,3})\b", req.pertanyaan, re.I)
-    ordinal = re.search(r"(?:rapat|rabes)(?:\s+besar)?\s+(pertama|kedua|ketiga|keempat)\b", req.pertanyaan, re.I)
-    if number or ordinal:
-        value = int(number[1]) if number else {"pertama": 1, "kedua": 2, "ketiga": 3, "keempat": 4}[ordinal[1].lower()]
+    meetings = meeting_numbers(req.pertanyaan)
+    if len(meetings) == 1:
         conditions.append("c.meeting_number = ?")
-        parameters.append(value)
+        parameters.append(meetings[0])
+    elif meetings:
+        conditions.append("c.meeting_number IN (" + ",".join("?" for _ in meetings) + ")")
+        parameters.extend(meetings)
     return conditions, parameters
 
 
@@ -209,7 +242,8 @@ def person_question(query: str) -> bool:
 
 def comparison_question(query: str) -> bool:
     query = normalize_query(query)
-    return bool(re.search(r"\b(bandingkan|perbandingan|perubahan|antar|semua|seluruh|riwayat)\b", query)
+    return bool(len(meeting_numbers(query)) > 1
+                or re.search(r"\b(bandingkan|perbandingan|perubahan|antar|semua|seluruh|riwayat)\b", query)
                 or (re.search(r"\bperkembangan\b", query)
                     and not re.search(r"\b(terbaru|terakhir|terkini)\b", query)))
 

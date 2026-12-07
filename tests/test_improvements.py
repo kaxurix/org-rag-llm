@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 from fastapi.testclient import TestClient
 
-from answering import (GenerationUnavailable, evidence_excerpt, generation_context,
+from answering import (evidence_excerpt, generation_context,
                        system_instruction)
 from config import ROOT, Settings
 from database import Repository
@@ -125,6 +125,53 @@ class QueryResilienceTests(unittest.TestCase):
         self.assertEqual(hits, [])
 
 
+class MeetingScopeTests(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.settings = replace(Settings(), data_dir=Path(directory), auto_import=False,
+                                answer_mode="extractive", semantic_search=False, api_key="")
+        self.repo = Repository(self.settings.db_path)
+        self.repo.initialize()
+        for meeting in range(1, 6):
+            pdf = make_pdf([f"Rapat ke {meeting}\nTanggal {meeting} Oktober 2026\n"
+                            f"1. Humas\nProgress sponsor: Tahap {meeting} pengiriman proposal."])
+            ingest_pdf(self.repo, self.settings, pdf, f"rapat-{meeting}.pdf")
+
+    def test_comparison_keeps_each_explicit_meeting(self):
+        for query in ("Bandingkan sponsor rapat ke-1 dan rapat ke-4",
+                      "Bandingkan sponsor antara rapat pertama dan keempat",
+                      "Sponsor rapat ke-1 vs ke-4",
+                      "Sponsor rapat pertama versus keempat",
+                      "Bandingkan sponsor rapat 1, 3 dan 5"):
+            expected = {1, 3, 5} if "," in query else {1, 4}
+            with self.subTest(query=query):
+                hits, _ = retrieve(self.repo, self.settings, PertanyaanRequest(pertanyaan=query))
+                self.assertEqual({hit["meeting_number"] for hit in hits}, expected)
+
+    def test_meeting_range_includes_intermediate_meetings(self):
+        for query in ("Bandingkan sponsor rapat ke-1 sampai ke-5",
+                      "Bandingkan sponsor dari rapat pertama hingga kelima",
+                      "Bandingkan sponsor rapat 1 sd 5",
+                      "Bandingkan sponsor rapat 1–5"):
+            with self.subTest(query=query):
+                hits, _ = retrieve(self.repo, self.settings, PertanyaanRequest(pertanyaan=query))
+                self.assertEqual({hit["meeting_number"] for hit in hits}, {1, 2, 3, 4, 5})
+
+    def test_fifth_meeting_ordinal_keeps_historical_scope(self):
+        hits, _ = retrieve(self.repo, self.settings, PertanyaanRequest(pertanyaan="Progress sponsor rapat kelima"))
+        self.assertEqual({hit["meeting_number"] for hit in hits}, {5})
+
+    def test_comparison_preserves_other_filters(self):
+        for fields in ({"divisi": "ATP"}, {"tahun": 2025}, {"document_id": 999}):
+            with self.subTest(fields=fields):
+                hits, _ = retrieve(self.repo, self.settings,
+                    PertanyaanRequest(pertanyaan="Bandingkan sponsor rapat ke-1 sampai ke-5", **fields))
+                self.assertEqual(hits, [])
+        hits, _ = retrieve(self.repo, self.settings,
+            PertanyaanRequest(pertanyaan="Bandingkan sponsor rapat ke-1 dan ke-5", document_id=1))
+        self.assertEqual({hit["meeting_number"] for hit in hits}, {1})
+
+
 class ExpandedDatasetTests(unittest.TestCase):
     def test_default_import_includes_fifth_meeting_and_latest_date(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -146,7 +193,7 @@ class ExpandedDatasetTests(unittest.TestCase):
 
 class ContextSelectionTests(unittest.TestCase):
     def setUp(self):
-        self.settings = replace(Settings(), llm_provider="gemini", answer_mode="auto")
+        self.settings = replace(Settings(), answer_mode="auto")
 
     def source(self, number, meeting=4, text="Sponsor telah mengirim proposal."):
         return {"id": f"S{number}", "halaman": number, "divisi": "Usdan", "rapat_ke": meeting,
@@ -161,14 +208,13 @@ class ContextSelectionTests(unittest.TestCase):
         self.assertLessEqual(len(excerpt), 180)
 
     def test_comparison_keeps_other_meetings_when_top_results_share_one_meeting(self):
-        settings = replace(self.settings, llm_provider="ollama", ollama_max_sources=4)
         sources = [self.source(i) for i in range(1, 6)] + [
-            self.source(6, 1), self.source(7, 2), self.source(8, 3)]
-        context, _ = generation_context(settings,
+            self.source(6, 1), self.source(7, 2), self.source(8, 3), self.source(9, 5)]
+        context, _ = generation_context(self.settings,
             PertanyaanRequest(pertanyaan="Bandingkan sponsor semua rapat"), sources)
         self.assertEqual({source["tanggal"] for source in context},
-                         {"2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"})
-        self.assertEqual(len({source["id"] for source in context}), 4)
+                         {"2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01"})
+        self.assertEqual(len({source["id"] for source in context}), 8)
 
     def test_detailed_request_gets_more_sources_than_focused_question(self):
         sources = [self.source(i) for i in range(1, 9)]
@@ -181,29 +227,34 @@ class ContextSelectionTests(unittest.TestCase):
         self.assertFalse(comparison_question("Apa perkembangan sponsor terbaru?"))
         self.assertTrue(comparison_question("Tolong bandingin sponsor semua rapat"))
 
-    def test_prompt_scales_to_question_and_local_output_budget(self):
+    def test_prompt_scales_to_question(self):
         normal = system_instruction(self.settings, PertanyaanRequest(pertanyaan="Siapa pembicara?"))
         detailed = system_instruction(self.settings, PertanyaanRequest(pertanyaan="Jelaskan pembicara secara lengkap"))
         brief = system_instruction(self.settings, PertanyaanRequest(pertanyaan="Jelaskan pembicara singkat"))
         self.assertIn("100 kata", normal)
         self.assertIn("300 kata", detailed)
         self.assertIn("80 kata", brief)
-        local = system_instruction(replace(self.settings, llm_provider="ollama", ollama_max_tokens=256),
-                                   PertanyaanRequest(pertanyaan="Bandingkan semua rapat"))
-        self.assertIn("96 kata", local)
+        comparison = system_instruction(self.settings, PertanyaanRequest(pertanyaan="Bandingkan semua rapat"))
+        self.assertIn("240 kata", comparison)
+        self.assertIn("satu paragraf terpisah untuk setiap rapat", comparison)
 
-    def test_insufficient_context_fails_instead_of_overflowing(self):
-        settings = replace(self.settings, llm_provider="ollama", ollama_context_tokens=2048, ollama_max_tokens=2048)
-        with self.assertRaises(GenerationUnavailable) as caught:
-            generation_context(settings, PertanyaanRequest(pertanyaan="Jelaskan sponsor"), [self.source(1)])
-        self.assertEqual(caught.exception.reason, "context_budget")
+    def test_largest_valid_request_keeps_sources_within_context_budget(self):
+        settings = replace(self.settings, gemini_max_tokens=8192)
+        req = PertanyaanRequest(pertanyaan="Bandingkan semua rapat " + "sponsor " * 240,
+            history=[{"role": "user", "content": "a" * 4000} for _ in range(20)])
+        sources = [self.source(i, text="Sponsor mengirim proposal. " * 200) for i in range(1, 13)]
+        context, history = generation_context(settings, req, sources)
+        self.assertEqual(len(context), 8)
+        used = len(req.pertanyaan) + sum(len(m["content"]) for m in history) + sum(len(s["teks"]) for s in context)
+        self.assertLessEqual(used, (16384 - settings.gemini_max_tokens - 850) * 2)
+        self.assertTrue(all(len(s["teks"]) >= 300 for s in context))
 
 
 class ConcurrentCloudTests(unittest.TestCase):
     def test_two_concurrent_cloud_requests_both_receive_generated_answers(self):
         with tempfile.TemporaryDirectory() as directory:
             settings = replace(Settings(), data_dir=Path(directory), auto_import=False, api_key="",
-                               llm_provider="gemini", gemini_api_key="test-secret", answer_mode="auto",
+                               gemini_api_key="test-secret", answer_mode="auto",
                                semantic_search=False, generation_concurrency=0)
             repo = Repository(settings.db_path)
             repo.initialize()
